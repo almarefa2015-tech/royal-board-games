@@ -85,7 +85,7 @@ func _build_world() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 30.0
 	add_child(sun)
-	for spec in [[Vector3(-5, 6, 6), 0.9, Color(1.0, 0.95, 0.88)], [Vector3(5, 5, -4), 0.8, Color(0.85, 0.9, 1.0)], [Vector3(0, 4, 8), 0.5, Color(1, 1, 1)]]:
+	for spec in [[Vector3(-5, 6, 6), 0.6, Color(1.0, 0.95, 0.88)], [Vector3(5, 5, -4), 0.5, Color(0.85, 0.9, 1.0)], [Vector3(0, 4, 8), 0.3, Color(1, 1, 1)]]:
 		var o := OmniLight3D.new()
 		o.position = spec[0]
 		o.light_energy = spec[1]
