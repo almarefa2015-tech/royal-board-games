@@ -211,14 +211,14 @@ static func build(id: int) -> Dictionary:
 			d.white = _glass(Color(0.95, 0.98, 1.0, 0.55), 0.12)
 			d.black = _glass(Color(0.06, 0.08, 0.12, 0.82), 0.1)
 			d.bg = Color(0.55, 0.6, 0.68)
-		6: # Gold & silver metal
-			d.light = _tri(_mat(Color(1.0, 0.74, 0.32), 1.0, 0.25, 1.0), null, 1.0, _brushed_n(51), 0.12)
-			d.dark = _tri(_mat(Color(0.5, 0.52, 0.56), 0.95, 0.28, 0.8), null, 1.0, _brushed_n(52), 0.12)
-			d.frame = _mat(Color(0.1, 0.1, 0.11), 0.9, 0.2)
-			d.table = _mat(Color(0.05, 0.05, 0.05), 0.0, 0.9)
+		6: # Gold & gunmetal on polished marble (like a luxury metal chess set)
+			d.light = _tri(_mat(Color.WHITE, 0.0, 0.05, 0.8), _marble(Color(0.96, 0.95, 0.93), Color(0.6, 0.58, 0.55), 61), 0.22)
+			d.dark = _tri(_mat(Color.WHITE, 0.0, 0.05, 0.8), _marble(Color(0.04, 0.04, 0.045), Color(0.45, 0.42, 0.4), 62), 0.22)
+			d.frame = _mat(Color(1.0, 0.72, 0.28), 1.0, 0.14, 1.0)
+			d.table = _mat(Color(0.03, 0.025, 0.02), 0.0, 0.9)
 			d.white = _mat(Color(1.0, 0.72, 0.28), 1.0, 0.06, 1.0)
-			d.black = _mat(Color(0.95, 0.95, 0.97), 1.0, 0.06, 1.0)
-			d.bg = Color(0.03, 0.03, 0.03)
+			d.black = _mat(Color(0.32, 0.33, 0.36), 1.0, 0.07, 1.0)
+			d.bg = Color(0.02, 0.018, 0.015)
 		8: # Classic tournament (default)
 			d.light = _mat(Color(0.93, 0.93, 0.92), 0.0, 0.5, 0.4)
 			d.dark = _mat(Color(0.16, 0.17, 0.18), 0.0, 0.45, 0.4)
@@ -230,13 +230,13 @@ static func build(id: int) -> Dictionary:
 		_: # Neon: black glass, glowing grid and edge-lit pieces
 			d.light = _mat(Color(0.05, 0.03, 0.12), 0.4, 0.06, 1.0)
 			d.dark = _mat(Color(0.008, 0.008, 0.015), 0.4, 0.05, 1.0)
-			d.frame = _mat(Color(0.01, 0.01, 0.02), 0.5, 0.08, 1.0)
-			d.table = _mat(Color(0.005, 0.005, 0.01), 0.3, 0.15, 1.0)
+			d.frame = _mat(Color(0.01, 0.01, 0.02), 0.2, 0.3, 0.5)
+			d.table = _mat(Color(0.004, 0.003, 0.008), 0.0, 0.95, 0.1)
 			d.white = _neon_piece(Color(0.1, 0.95, 1.0))
 			d.black = _neon_piece(Color(1.0, 0.15, 0.75))
 			d.grid = _emissive(Color(0.25, 0.45, 1.0), 3.5, 0.2)
 			d.rim = _emissive(Color(1.0, 0.1, 0.8), 4.0, 0.2)
-			d.lamp = 0.25
+			d.lamp = 0.12
 			d.bg = Color(0.01, 0.0, 0.03)
 	return d
 

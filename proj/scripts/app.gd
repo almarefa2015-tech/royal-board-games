@@ -75,7 +75,7 @@ const TEXT := {
 	"t3": {"en": "Silver Glitter on Navy", "ar": "جليتر فضي على كحلي"},
 	"t4": {"en": "Marble & Agate", "ar": "رخام وعقيق"},
 	"t5": {"en": "Frosted Glass", "ar": "زجاج مطفي"},
-	"t6": {"en": "Gold & Silver", "ar": "دهب وفضة"},
+	"t6": {"en": "Gold & Gunmetal", "ar": "دهب ومعدن غامق"},
 	"t7": {"en": "Neon", "ar": "نيون"},
 	"t8": {"en": "Classic", "ar": "كلاسيك"},
 }
