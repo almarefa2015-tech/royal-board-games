@@ -17,7 +17,7 @@ const MODEL_PATHS := {
 	5: "res://models/chess_queen.glb",
 	6: "res://models/chess_king.glb",
 }
-const HEIGHTS := {1: 0.78, 2: 0.98, 3: 1.05, 4: 0.88, 5: 1.22, 6: 1.38}
+const HEIGHTS := {1: 0.95, 2: 1.2, 3: 1.3, 4: 1.05, 5: 1.5, 6: 1.7}
 
 var rules = Rules.new()
 var ai = AI.new()
@@ -87,10 +87,9 @@ func _build_world() -> void:
 	add_child(cam_pivot)
 	camera = Camera3D.new()
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
-	camera.fov = 52.0
+	camera.fov = 50.0
 	cam_pivot.add_child(camera)
-	camera.position = Vector3(0, 11.5, 7.0)
-	camera.look_at_from_position(camera.position, Vector3(0, 0, 0.6), Vector3.UP)
+	camera.look_at_from_position(Vector3(0, 9.4, 6.2), Vector3(0, 0, 0.55), Vector3.UP)
 	camera.current = true
 
 

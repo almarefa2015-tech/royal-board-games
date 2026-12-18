@@ -8,6 +8,9 @@ on:
         required: false
         default: ""
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     runs-on: ubuntu-22.04
@@ -27,9 +30,13 @@ jobs:
         run: |
           export SHOTS_DIR=$GITHUB_WORKSPACE/shots
           godot --headless --import > /dev/null 2>&1 || true
-          xvfb-run -a -s "-screen 0 800x1400x24" timeout 900 godot --rendering-driver opengl3 --resolution 720x1280 --script res://tests/shots.gd 2>&1 | grep -v "^$" | tail -40
+          xvfb-run -a -s "-screen 0 800x1700x24" timeout 900 godot --rendering-driver opengl3 --resolution 720x1600 --script res://tests/shots.gd 2>&1 | grep -v "^$" | tail -40
           ls -la $SHOTS_DIR
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: shots/
+      - name: Publish to shots branch
+        run: |
+          git config --global --add safe.directory '*'
+          cd shots
+          git init -q -b shots
+          git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -q -m "shots ${{ github.run_number }}"
+          git push -f -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} shots

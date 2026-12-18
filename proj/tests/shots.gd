@@ -1,7 +1,6 @@
 extends SceneTree
 ## CI screenshots: menu + every material, wide view and close-up.
 
-const ChessGame = preload("res://scripts/chess_game.gd")
 
 var out_dir := ""
 
@@ -20,7 +19,7 @@ func _initialize() -> void:
 	if out_dir == "":
 		out_dir = "user://shots"
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	root.size = Vector2i(720, 1280)
+	root.size = Vector2i(720, 1600)
 	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	for i in 40:
@@ -29,11 +28,11 @@ func _initialize() -> void:
 	main.queue_free()
 	await process_frame
 	var only := OS.get_environment("SHOTS_THEMES")
-	for id in 8:
+	for id in 9:
 		if only != "" and not (str(id) in only.split(",")):
 			continue
 		root.get_node("App").theme_id = id
-		var g = ChessGame.new()
+		var g = load("res://scripts/chess_game.gd").new()
 		root.add_child(g)
 		for i in 60:
 			await process_frame

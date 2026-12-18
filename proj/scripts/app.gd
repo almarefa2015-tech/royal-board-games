@@ -2,7 +2,7 @@ extends Node
 ## Autoload "App": language, saved settings and shared text.
 
 var lang := "en"
-var theme_id := 0
+var theme_id := 8
 var difficulty := 1
 var mode := "ai" # "ai" or "local"
 var game := "chess"
@@ -55,16 +55,17 @@ const TEXT := {
 	"t5": {"en": "Frosted Glass", "ar": "زجاج مطفي"},
 	"t6": {"en": "Gold & Silver", "ar": "دهب وفضة"},
 	"t7": {"en": "Neon", "ar": "نيون"},
+	"t8": {"en": "Classic", "ar": "كلاسيك"},
 }
 
-const THEME_COUNT := 8
+const THEME_COUNT := 9
 
 
 func _ready() -> void:
 	lang = "ar" if OS.get_locale_language() == "ar" else "en"
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE) == OK:
-		theme_id = int(cfg.get_value("s", "theme", 0))
+		theme_id = int(cfg.get_value("s", "theme", 8))
 		difficulty = int(cfg.get_value("s", "difficulty", 1))
 		mode = str(cfg.get_value("s", "mode", "ai"))
 
