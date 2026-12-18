@@ -81,11 +81,11 @@ func _build_world() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, 30, 0)
-	sun.light_energy = 1.0
+	sun.light_energy = 0.9
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 30.0
 	add_child(sun)
-	for spec in [[Vector3(-5, 6, 6), 0.6, Color(1.0, 0.95, 0.88)], [Vector3(5, 5, -4), 0.5, Color(0.85, 0.9, 1.0)], [Vector3(0, 4, 8), 0.3, Color(1, 1, 1)]]:
+	for spec in [[Vector3(-5, 6, 6), 0.45, Color(1.0, 0.95, 0.88)], [Vector3(5, 5, -4), 0.35, Color(0.85, 0.9, 1.0)], [Vector3(0, 4, 8), 0.2, Color(1, 1, 1)]]:
 		var o := OmniLight3D.new()
 		o.position = spec[0]
 		o.light_energy = spec[1]
@@ -567,6 +567,21 @@ func _build_hud() -> void:
 	trow.add_child(nxt)
 	prev.pressed.connect(func(): _step_theme(-1))
 	nxt.pressed.connect(func(): _step_theme(1))
+	var bl := Label.new()
+	bl.text = App.t("brightness")
+	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(bl)
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = App.brightness
+	slider.custom_minimum_size = Vector2(0, 70)
+	slider.value_changed.connect(func(v: float):
+		App.brightness = v
+		Studio.apply_brightness(env)
+		App.save())
+	col.add_child(slider)
 	var snd := Button.new()
 	snd.text = App.t("sound_on") if App.sound_on else App.t("sound_off")
 	snd.custom_minimum_size = Vector2(0, 90)

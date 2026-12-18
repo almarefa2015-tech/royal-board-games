@@ -40,4 +40,11 @@ static func make() -> Theme:
 	t.set_color("font_color", "Label", Color(0.92, 0.95, 1.0))
 	t.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.8))
 	t.set_constant("outline_size", "Label", 4)
+	var groove := box(Color(0.08, 0.1, 0.25, 0.9), NEON, NEON_GLOW, 4, 2)
+	groove.content_margin_top = 6
+	groove.content_margin_bottom = 6
+	t.set_stylebox("slider", "HSlider", groove)
+	var filled := box(Color(0.45, 0.4, 1.0, 0.95), NEON, NEON_GLOW, 6, 2)
+	t.set_stylebox("grabber_area", "HSlider", filled)
+	t.set_stylebox("grabber_area_highlight", "HSlider", filled)
 	return t

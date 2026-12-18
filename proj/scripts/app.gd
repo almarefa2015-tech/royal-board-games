@@ -6,6 +6,7 @@ var theme_id := 8
 var difficulty := 1
 var clock_minutes := 10 # 0 = no clock
 var sound_on := true
+var brightness := 0.45
 var _sounds := {}
 var _players: Array[AudioStreamPlayer] = []
 var mode := "ai" # "ai" or "local"
@@ -67,6 +68,7 @@ const TEXT := {
 	"black": {"en": "Black", "ar": "الأسود"},
 	"sound_on": {"en": "Sound: On", "ar": "الصوت: شغال"},
 	"sound_off": {"en": "Sound: Off", "ar": "الصوت: مقفول"},
+	"brightness": {"en": "Brightness", "ar": "الإضاءة"},
 	"t0": {"en": "Red Epoxy & Gold", "ar": "إيبوكسي أحمر ودهب"},
 	"t1": {"en": "Sea Resin", "ar": "ريزن البحر"},
 	"t2": {"en": "Wood & Resin River", "ar": "خشب ونهر ريزن"},
@@ -96,6 +98,7 @@ func _ready() -> void:
 		mode = str(cfg.get_value("s", "mode", "ai"))
 		clock_minutes = int(cfg.get_value("s", "clock", 10))
 		sound_on = bool(cfg.get_value("s", "sound", true))
+		brightness = float(cfg.get_value("s", "brightness", 0.45))
 
 
 func save() -> void:
@@ -105,6 +108,7 @@ func save() -> void:
 	cfg.set_value("s", "mode", mode)
 	cfg.set_value("s", "clock", clock_minutes)
 	cfg.set_value("s", "sound", sound_on)
+	cfg.set_value("s", "brightness", brightness)
 	cfg.save(SAVE)
 
 
