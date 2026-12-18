@@ -39,6 +39,8 @@ var thread: Thread
 
 var env: Environment
 var table_node: MeshInstance3D
+var grid_node: Node3D
+var lamp: SpotLight3D
 var cam_pivot: Node3D
 var camera: Camera3D
 
@@ -80,7 +82,7 @@ func _build_world() -> void:
 	add_child(we)
 
 	# One lamp above the board: a pool of warm light, dark surroundings.
-	var lamp := SpotLight3D.new()
+	lamp = SpotLight3D.new()
 	lamp.position = Vector3(-1.5, 11.0, 3.0)
 	lamp.look_at_from_position(lamp.position, Vector3(0, 0, 0.3), Vector3.UP)
 	lamp.spot_range = 30.0
@@ -136,10 +138,43 @@ func apply_theme(id: int) -> void:
 		var f := sq & 7
 		square_nodes[sq].material_override = th.light if (r + f) % 2 == 1 else th.dark
 	frame_node.material_override = th.frame
+	lamp.light_energy = 9.0 * float(th.get("lamp", 1.0))
+	_build_grid()
 	table_node.material_override = th.table
 	env.background_color = th.bg
 	for sq in piece_nodes:
 		_paint(piece_nodes[sq], rules.board[sq] > 0)
+
+
+func _build_grid() -> void:
+	if grid_node:
+		grid_node.queue_free()
+		grid_node = null
+	if not th.has("grid"):
+		return
+	grid_node = Node3D.new()
+	add_child(grid_node)
+	for i in 9:
+		var p := -4.0 + i
+		for horizontal in [true, false]:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(8.04, 0.02, 0.035) if horizontal else Vector3(0.035, 0.02, 8.04)
+			mi.mesh = bm
+			mi.position = Vector3(0, 0.004, p) if horizontal else Vector3(p, 0.004, 0)
+			mi.material_override = th.grid
+			grid_node.add_child(mi)
+	# glowing strip around the frame edge
+	for side in 4:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		var horiz: bool = side < 2
+		bm.size = Vector3(9.36, 0.06, 0.06) if horiz else Vector3(0.06, 0.06, 9.36)
+		mi.mesh = bm
+		var o := 4.65 * (1 if side % 2 == 0 else -1)
+		mi.position = Vector3(0, -0.03, o) if horiz else Vector3(o, -0.03, 0)
+		mi.material_override = th.rim
+		grid_node.add_child(mi)
 
 
 func sq_pos(sq: int) -> Vector3:

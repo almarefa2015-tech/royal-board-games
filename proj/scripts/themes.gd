@@ -227,12 +227,37 @@ static func build(id: int) -> Dictionary:
 			d.white = _mat(Color(0.86, 0.87, 0.88), 0.0, 0.38, 0.5)
 			d.black = _mat(Color(0.035, 0.035, 0.04), 0.0, 0.32, 0.5)
 			d.bg = Color(0.9, 0.9, 0.92)
-		_: # Neon
-			d.light = _emissive(Color(0.35, 0.1, 0.9), 0.35, 0.6)
-			d.dark = _mat(Color(0.015, 0.015, 0.025), 0.3, 0.05, 1.0)
-			d.frame = _emissive(Color(1.0, 0.1, 0.75), 3.0)
-			d.table = _mat(Color(0.01, 0.01, 0.015), 0.2, 0.1, 1.0)
-			d.white = _emissive(Color(0.15, 0.95, 1.0), 2.4)
-			d.black = _emissive(Color(1.0, 0.2, 0.55), 2.4)
-			d.bg = Color(0.0, 0.0, 0.01)
+		_: # Neon: black glass, glowing grid and edge-lit pieces
+			d.light = _mat(Color(0.05, 0.03, 0.12), 0.4, 0.06, 1.0)
+			d.dark = _mat(Color(0.008, 0.008, 0.015), 0.4, 0.05, 1.0)
+			d.frame = _mat(Color(0.01, 0.01, 0.02), 0.5, 0.08, 1.0)
+			d.table = _mat(Color(0.005, 0.005, 0.01), 0.3, 0.15, 1.0)
+			d.white = _neon_piece(Color(0.1, 0.95, 1.0))
+			d.black = _neon_piece(Color(1.0, 0.15, 0.75))
+			d.grid = _emissive(Color(0.25, 0.45, 1.0), 3.5, 0.2)
+			d.rim = _emissive(Color(1.0, 0.1, 0.8), 4.0, 0.2)
+			d.lamp = 0.25
+			d.bg = Color(0.01, 0.0, 0.03)
 	return d
+
+
+static func _neon_piece(c: Color) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+uniform vec4 glow : source_color;
+uniform float power = 2.2;
+uniform float strength = 4.0;
+uniform float core = 0.12;
+void fragment() {
+	ALBEDO = vec3(0.015, 0.015, 0.03);
+	METALLIC = 0.3;
+	ROUGHNESS = 0.06;
+	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), power);
+	EMISSION = glow.rgb * (f * strength + core);
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("glow", c)
+	return m
