@@ -79,20 +79,20 @@ func _build_world() -> void:
 	we.environment = env
 	add_child(we)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, 30, 0)
-	sun.light_energy = 0.9
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 30.0
-	add_child(sun)
-	for spec in [[Vector3(-5, 6, 6), 0.45, Color(1.0, 0.95, 0.88)], [Vector3(5, 5, -4), 0.35, Color(0.85, 0.9, 1.0)], [Vector3(0, 4, 8), 0.2, Color(1, 1, 1)]]:
-		var o := OmniLight3D.new()
-		o.position = spec[0]
-		o.light_energy = spec[1]
-		o.light_color = spec[2]
-		o.omni_range = 22.0
-		o.light_specular = 1.0
-		add_child(o)
+	# One lamp above the board: a pool of warm light, dark surroundings.
+	var lamp := SpotLight3D.new()
+	lamp.position = Vector3(-1.5, 11.0, 3.0)
+	lamp.look_at_from_position(lamp.position, Vector3(0, 0, 0.3), Vector3.UP)
+	lamp.spot_range = 30.0
+	lamp.spot_angle = 34.0
+	lamp.spot_angle_attenuation = 1.6
+	lamp.spot_attenuation = 0.4
+	lamp.light_energy = 9.0
+	lamp.light_specular = 1.6
+	lamp.light_color = Color(1.0, 0.95, 0.86)
+	lamp.shadow_enabled = true
+	lamp.shadow_blur = 1.5
+	add_child(lamp)
 
 	cam_pivot = Node3D.new()
 	add_child(cam_pivot)

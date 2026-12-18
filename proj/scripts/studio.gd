@@ -6,7 +6,7 @@ static func make_env() -> Environment:
 	var env := Environment.new()
 	var pano := PanoramaSkyMaterial.new()
 	pano.panorama = load("res://env/studio.png")
-	pano.energy_multiplier = 1.5
+	pano.energy_multiplier = 1.4
 	var sky := Sky.new()
 	sky.sky_material = pano
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
@@ -14,7 +14,7 @@ static func make_env() -> Environment:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.05, 0.05, 0.06)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.62, 0.62, 0.68)
+	env.ambient_light_color = Color(0.55, 0.55, 0.62)
 	env.ambient_light_energy = 0.35
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
@@ -31,5 +31,5 @@ static func make_env() -> Environment:
 ## brightness 0..1 (0.5 = default) scales exposure and ambient light.
 static func apply_brightness(env: Environment) -> void:
 	var b: float = App.brightness
-	env.tonemap_exposure = lerpf(0.65, 1.15, b)
-	env.ambient_light_energy = lerpf(0.1, 0.4, b)
+	env.tonemap_exposure = lerpf(0.7, 1.3, b)
+	env.ambient_light_energy = lerpf(0.04, 0.3, b)

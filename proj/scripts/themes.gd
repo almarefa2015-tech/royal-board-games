@@ -167,7 +167,7 @@ static func build(id: int) -> Dictionary:
 			d.dark = _tri(_mat(Color.WHITE, 0.25, 0.06, 0.8), red_tex, 0.3, _soft_n(4, 0.02, 1.5), 0.3)
 			d.frame = _tri(_mat(Color(1.0, 0.76, 0.33), 0.95, 0.22, 0.8), null, 1.0, _sparkle_n(5, 0.08), 0.3)
 			d.table = _mat(Color(0.12, 0.02, 0.03), 0.0, 0.85)
-			d.white = _mat(Color(1.0, 0.76, 0.33), 0.95, 0.2, 0.8)
+			d.white = _mat(Color(1.0, 0.78, 0.36), 1.0, 0.12, 0.9)
 			d.black = _tri(_mat(Color.WHITE, 0.25, 0.05, 0.8), red_tex, 1.6)
 			d.bg = Color(0.08, 0.02, 0.02)
 		1: # Sea resin
@@ -190,7 +190,7 @@ static func build(id: int) -> Dictionary:
 		3: # Silver glitter on navy
 			d.light = _tri(_mat(Color.WHITE, 0.75, 0.3, 0.8), _sparkle(Color(0.7, 0.72, 0.76), Color.WHITE, 21), 1.0, _sparkle_n(21), 1.0)
 			d.dark = _tri(_mat(Color.WHITE, 0.55, 0.3, 0.8), _sparkle(Color(0.04, 0.07, 0.24), Color(0.85, 0.9, 1.0), 22), 1.0, _sparkle_n(22), 1.0)
-			d.frame = _mat(Color(0.82, 0.84, 0.88), 0.95, 0.16, 0.8)
+			d.frame = _mat(Color(0.9, 0.92, 0.95), 1.0, 0.1, 0.9)
 			d.table = _tri(_mat(Color(0.02, 0.03, 0.08), 0.3, 0.6), null, 0.5, _sparkle_n(23, 0.5), 0.5)
 			d.white = _tri(_mat(Color.WHITE, 0.8, 0.25, 0.8), _sparkle(Color(0.78, 0.8, 0.84), Color.WHITE, 24, 0.6), 4.0, _sparkle_n(24, 0.6), 1.0)
 			d.black = _tri(_mat(Color.WHITE, 0.6, 0.26, 0.8), _sparkle(Color(0.05, 0.09, 0.3), Color(0.8, 0.85, 1.0), 25, 0.6), 4.0, _sparkle_n(25, 0.6), 1.0)
@@ -216,8 +216,8 @@ static func build(id: int) -> Dictionary:
 			d.dark = _tri(_mat(Color(0.5, 0.52, 0.56), 0.95, 0.28, 0.8), null, 1.0, _brushed_n(52), 0.12)
 			d.frame = _mat(Color(0.1, 0.1, 0.11), 0.9, 0.2)
 			d.table = _mat(Color(0.05, 0.05, 0.05), 0.0, 0.9)
-			d.white = _mat(Color(1.0, 0.74, 0.3), 0.95, 0.18, 0.8)
-			d.black = _mat(Color(0.82, 0.84, 0.88), 0.95, 0.16, 0.8)
+			d.white = _mat(Color(1.0, 0.78, 0.36), 1.0, 0.1, 0.9)
+			d.black = _mat(Color(0.9, 0.92, 0.95), 1.0, 0.1, 0.9)
 			d.bg = Color(0.03, 0.03, 0.03)
 		8: # Classic tournament (default)
 			d.light = _mat(Color(0.93, 0.93, 0.92), 0.0, 0.5, 0.4)

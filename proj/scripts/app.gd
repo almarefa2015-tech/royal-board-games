@@ -6,7 +6,7 @@ var theme_id := 8
 var difficulty := 1
 var clock_minutes := 10 # 0 = no clock
 var sound_on := true
-var brightness := 0.45
+var brightness := 0.4
 var _sounds := {}
 var _players: Array[AudioStreamPlayer] = []
 var mode := "ai" # "ai" or "local"
@@ -98,7 +98,7 @@ func _ready() -> void:
 		mode = str(cfg.get_value("s", "mode", "ai"))
 		clock_minutes = int(cfg.get_value("s", "clock", 10))
 		sound_on = bool(cfg.get_value("s", "sound", true))
-		brightness = float(cfg.get_value("s", "brightness", 0.45))
+		brightness = float(cfg.get_value("s", "brightness", 0.4))
 
 
 func save() -> void:
