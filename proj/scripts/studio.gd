@@ -5,19 +5,21 @@ extends RefCounted
 static func make_env() -> Environment:
 	var env := Environment.new()
 	var pano := PanoramaSkyMaterial.new()
-	pano.panorama = load("res://env/studio.hdr")
+	pano.panorama = load("res://env/studio.png")
+	pano.energy_multiplier = 2.2
 	var sky := Sky.new()
 	sky.sky_material = pano
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	env.sky = sky
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.05, 0.05, 0.06)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.8
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.62, 0.68)
+	env.ambient_light_energy = 0.9
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.1
-	env.tonemap_white = 6.0
+	env.tonemap_white = 4.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	env.glow_bloom = 0.02

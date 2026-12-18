@@ -85,11 +85,14 @@ func _build_world() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 30.0
 	add_child(sun)
-	var fill := OmniLight3D.new()
-	fill.position = Vector3(-4, 5, 5)
-	fill.omni_range = 18.0
-	fill.light_energy = 0.6
-	add_child(fill)
+	for spec in [[Vector3(-5, 6, 6), 0.9, Color(1.0, 0.95, 0.88)], [Vector3(5, 5, -4), 0.8, Color(0.85, 0.9, 1.0)], [Vector3(0, 4, 8), 0.5, Color(1, 1, 1)]]:
+		var o := OmniLight3D.new()
+		o.position = spec[0]
+		o.light_energy = spec[1]
+		o.light_color = spec[2]
+		o.omni_range = 22.0
+		o.light_specular = 1.0
+		add_child(o)
 
 	cam_pivot = Node3D.new()
 	add_child(cam_pivot)
