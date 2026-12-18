@@ -6,10 +6,10 @@ static func make_env() -> Environment:
 	var env := Environment.new()
 	var pano := PanoramaSkyMaterial.new()
 	pano.panorama = load("res://env/studio.png")
-	pano.energy_multiplier = 1.4
+	pano.energy_multiplier = 3.2
 	var sky := Sky.new()
 	sky.sky_material = pano
-	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	sky.radiance_size = Sky.RADIANCE_SIZE_512
 	env.sky = sky
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.05, 0.05, 0.06)
@@ -17,7 +17,7 @@ static func make_env() -> Environment:
 	env.ambient_light_color = Color(0.55, 0.55, 0.62)
 	env.ambient_light_energy = 0.35
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.0
 	env.tonemap_white = 4.0
 	env.glow_enabled = true
