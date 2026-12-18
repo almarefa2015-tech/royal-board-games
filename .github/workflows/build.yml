@@ -36,6 +36,8 @@ jobs:
           mkdir -v -p build
           godot --headless --import 2>&1 | tee import.log || true
           if grep -q "SCRIPT ERROR" import.log; then echo "::error::GDScript errors found"; exit 1; fi
+          timeout 600 godot --headless --script res://tests/smoke.gd 2>&1 | tee smoke.log || true
+          if grep -q "SCRIPT ERROR" smoke.log || ! grep -q "SMOKE RESULT: OK" smoke.log; then echo "::error::Smoke test failed"; exit 1; fi
           godot --headless --export-debug "Android" build/royalboardgames.apk
           ls -la build
 
