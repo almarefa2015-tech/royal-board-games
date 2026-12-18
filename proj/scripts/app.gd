@@ -4,6 +4,7 @@ extends Node
 var lang := "en"
 var theme_id := 8
 var difficulty := 1
+var clock_minutes := 10 # 0 = no clock
 var mode := "ai" # "ai" or "local"
 var game := "chess"
 
@@ -47,6 +48,20 @@ const TEXT := {
 	"choose_game": {"en": "Choose a game", "ar": "اختار اللعبة"},
 	"mode": {"en": "Mode", "ar": "طريقة اللعب"},
 	"level": {"en": "Level", "ar": "المستوى"},
+	"clock": {"en": "Clock", "ar": "الوقت"},
+	"no_clock": {"en": "No clock", "ar": "من غير وقت"},
+	"min": {"en": "min", "ar": "دقيقة"},
+	"settings": {"en": "Settings", "ar": "الإعدادات"},
+	"close": {"en": "Close", "ar": "إغلاق"},
+	"hint": {"en": "Hint", "ar": "تلميح"},
+	"timeout_w": {"en": "Time's up — White wins", "ar": "الوقت خلص — الأبيض كسب"},
+	"timeout_b": {"en": "Time's up — Black wins", "ar": "الوقت خلص — الأسود كسب"},
+	"you_timeout": {"en": "Time's up — Computer wins", "ar": "وقتك خلص — الكمبيوتر كسب"},
+	"ai_timeout": {"en": "Computer ran out of time — You win!", "ar": "وقت الكمبيوتر خلص — انت كسبت!"},
+	"you": {"en": "You", "ar": "انت"},
+	"computer": {"en": "Computer", "ar": "الكمبيوتر"},
+	"white": {"en": "White", "ar": "الأبيض"},
+	"black": {"en": "Black", "ar": "الأسود"},
 	"t0": {"en": "Red Epoxy & Gold", "ar": "إيبوكسي أحمر ودهب"},
 	"t1": {"en": "Sea Resin", "ar": "ريزن البحر"},
 	"t2": {"en": "Wood & Resin River", "ar": "خشب ونهر ريزن"},
@@ -68,6 +83,7 @@ func _ready() -> void:
 		theme_id = int(cfg.get_value("s", "theme", 8))
 		difficulty = int(cfg.get_value("s", "difficulty", 1))
 		mode = str(cfg.get_value("s", "mode", "ai"))
+		clock_minutes = int(cfg.get_value("s", "clock", 10))
 
 
 func save() -> void:
@@ -75,6 +91,7 @@ func save() -> void:
 	cfg.set_value("s", "theme", theme_id)
 	cfg.set_value("s", "difficulty", difficulty)
 	cfg.set_value("s", "mode", mode)
+	cfg.set_value("s", "clock", clock_minutes)
 	cfg.save(SAVE)
 
 

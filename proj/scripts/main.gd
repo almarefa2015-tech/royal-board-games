@@ -171,6 +171,16 @@ func _show_menu() -> void:
 		App.mode = "local"
 		level_row.visible = false)
 
+	_section(col, App.t("clock"))
+	var crow := HBoxContainer.new()
+	crow.add_theme_constant_override("separation", 8)
+	col.add_child(crow)
+	var cgroup := ButtonGroup.new()
+	for mins in [0, 5, 10, 15]:
+		var cb := _toggle(crow, App.t("no_clock") if mins == 0 else "%d %s" % [mins, App.t("min")], cgroup)
+		cb.button_pressed = App.clock_minutes == mins
+		cb.pressed.connect(func(): App.clock_minutes = mins)
+
 	_section(col, App.t("material"))
 	var trow := HBoxContainer.new()
 	trow.add_theme_constant_override("separation", 10)
@@ -202,7 +212,7 @@ func _show_menu() -> void:
 func _section(parent: Control, text: String) -> void:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_color_override("font_color", UiTheme.GOLD)
+	l.add_theme_color_override("font_color", UiTheme.NEON.lightened(0.35))
 	l.add_theme_font_size_override("font_size", 26)
 	parent.add_child(l)
 

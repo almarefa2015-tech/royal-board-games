@@ -45,7 +45,15 @@ var camera: Camera3D
 # HUD
 var status_label: Label
 var promo_box: PanelContainer
-var pending_promos: Array[int] = []
+var settings_box: PanelContainer
+var theme_name: Label
+var top_clock: Label
+var top_name: Label
+var bottom_clock: Label
+var bottom_name: Label
+var clocks := {1: 0.0, -1: 0.0}
+var view_side := 1
+var hinting := false
 
 
 func _ready() -> void:
@@ -268,6 +276,7 @@ func new_game() -> void:
 	human_side = 1
 	_face_side(1, false)
 	promo_box.visible = false
+	_reset_clocks()
 	_update_status()
 
 
@@ -289,6 +298,7 @@ func undo() -> void:
 
 
 func _face_side(s: int, animate: bool) -> void:
+	view_side = s
 	var target_y := 0.0 if s == 1 else PI
 	if animate:
 		var tw := create_tween()
@@ -425,6 +435,10 @@ func _ai_work(r, level: int) -> void:
 func _ai_done(m: int) -> void:
 	thread.wait_to_finish()
 	busy = false
+	if hinting:
+		hinting = false
+		_show_hint_move(m)
+		return
 	if m >= 0 and not over:
 		play_move(m)
 
@@ -466,47 +480,228 @@ func _build_hud() -> void:
 
 	var top := PanelContainer.new()
 	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.offset_top = 40
+	top.offset_top = 36
 	top.offset_left = 20
 	top.offset_right = -20
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
 	status_label = Label.new()
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_label.add_theme_font_size_override("font_size", 34)
+	status_label.add_theme_font_size_override("font_size", 32)
 	top.add_child(status_label)
+
+	# opponent clock (top) and own clock (bottom)
+	var top_row := _clock_row(root)
+	top_row.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_row.offset_top = 128
+	top_row.offset_left = 20
+	top_row.offset_right = -20
+	var bottom_row := _clock_row(root)
+	bottom_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_row.offset_top = -300
+	bottom_row.offset_bottom = -206
+	bottom_row.offset_left = 20
+	bottom_row.offset_right = -20
+	top_clock = top_row.get_meta("clock")
+	top_name = top_row.get_meta("name")
+	bottom_clock = bottom_row.get_meta("clock")
+	bottom_name = bottom_row.get_meta("name")
+	top_row.visible = App.clock_minutes > 0
+	bottom_row.visible = App.clock_minutes > 0
 
 	var bar := HBoxContainer.new()
 	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bar.offset_top = -130
-	bar.offset_bottom = -40
-	bar.offset_left = 20
-	bar.offset_right = -20
+	bar.offset_top = -196
+	bar.offset_bottom = -30
+	bar.offset_left = 10
+	bar.offset_right = -10
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	bar.add_theme_constant_override("separation", 12)
+	bar.add_theme_constant_override("separation", 8)
 	root.add_child(bar)
-	_hud_button(bar, App.t("back"), func(): exit_to_menu.emit())
-	_hud_button(bar, App.t("undo"), undo)
-	_hud_button(bar, App.t("new"), new_game)
-	_hud_button(bar, App.t("material"), func():
-		apply_theme((App.theme_id + 1) % App.THEME_COUNT)
-		App.save()
-		status_label.text = App.t("t%d" % App.theme_id))
+	_icon_button(bar, "res://ui/settings.png", _open_settings)
+	_icon_button(bar, "res://ui/hint.png", show_hint)
+	_icon_button(bar, "res://ui/undo.png", undo)
+	_icon_button(bar, "res://ui/new.png", new_game)
 
 	promo_box = PanelContainer.new()
 	promo_box.set_anchors_preset(Control.PRESET_CENTER)
 	promo_box.visible = false
 	root.add_child(promo_box)
 
+	settings_box = PanelContainer.new()
+	settings_box.visible = false
+	root.add_child(settings_box)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	settings_box.add_child(col)
+	var title := Label.new()
+	title.text = App.t("settings")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 38)
+	col.add_child(title)
+	var trow := HBoxContainer.new()
+	trow.add_theme_constant_override("separation", 10)
+	col.add_child(trow)
+	var prev := Button.new()
+	prev.text = "◀"
+	prev.custom_minimum_size = Vector2(90, 84)
+	trow.add_child(prev)
+	theme_name = Label.new()
+	theme_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	theme_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	theme_name.custom_minimum_size = Vector2(320, 0)
+	trow.add_child(theme_name)
+	var nxt := Button.new()
+	nxt.text = "▶"
+	nxt.custom_minimum_size = Vector2(90, 84)
+	trow.add_child(nxt)
+	prev.pressed.connect(func(): _step_theme(-1))
+	nxt.pressed.connect(func(): _step_theme(1))
+	for pair in [["back", func(): exit_to_menu.emit()], ["close", func(): settings_box.visible = false]]:
+		var b := Button.new()
+		b.text = App.t(pair[0])
+		b.custom_minimum_size = Vector2(0, 90)
+		b.pressed.connect(pair[1])
+		col.add_child(b)
 
-func _hud_button(parent: Control, text: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
+
+func _clock_row(root: Control) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	root.add_child(row)
+	var name_l := Label.new()
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_l.add_theme_font_size_override("font_size", 30)
+	row.add_child(name_l)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(220, 0)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(panel)
+	var lbl := Label.new()
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 50)
+	panel.add_child(lbl)
+	row.set_meta("clock", lbl)
+	row.set_meta("name", name_l)
+	return row
+
+
+func _icon_button(parent: Control, path: String, cb: Callable) -> TextureButton:
+	var b := TextureButton.new()
+	b.texture_normal = load(path)
+	b.ignore_texture_size = true
+	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	b.custom_minimum_size = Vector2(160, 160)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(0, 86)
 	b.pressed.connect(cb)
+	b.button_down.connect(func():
+		b.pivot_offset = b.size * 0.5
+		b.scale = Vector2(0.9, 0.9)
+		b.modulate = Color(1.3, 1.3, 1.5))
+	b.button_up.connect(func():
+		b.scale = Vector2.ONE
+		b.modulate = Color.WHITE)
 	parent.add_child(b)
 	return b
+
+
+func _open_settings() -> void:
+	theme_name.text = App.t("t%d" % App.theme_id)
+	settings_box.visible = true
+	settings_box.reset_size()
+	settings_box.position = (get_viewport().get_visible_rect().size - settings_box.size) * 0.5
+
+
+func _step_theme(step: int) -> void:
+	apply_theme(posmod(App.theme_id + step, App.THEME_COUNT))
+	App.save()
+	theme_name.text = App.t("t%d" % App.theme_id)
+
+
+# ---------------------------------------------------------------- clocks
+
+func _reset_clocks() -> void:
+	clocks = {1: App.clock_minutes * 60.0, -1: App.clock_minutes * 60.0}
+	_refresh_clocks()
+
+
+func _bottom_side() -> int:
+	return human_side if App.mode == "ai" else view_side
+
+
+func _fmt(t: float) -> String:
+	var s := int(ceil(maxf(t, 0.0)))
+	return "%d:%02d" % [s / 60, s % 60]
+
+
+func _refresh_clocks() -> void:
+	if top_clock == null:
+		return
+	var bs := _bottom_side()
+	for pair in [[bottom_clock, bottom_name, bs], [top_clock, top_name, -bs]]:
+		var lbl: Label = pair[0]
+		var nm: Label = pair[1]
+		var s: int = pair[2]
+		var t: float = clocks.get(s, 0.0)
+		lbl.text = _fmt(t)
+		var active: bool = s == rules.side and not over
+		lbl.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3) if t < 30.0 else (Color(0.6, 1.0, 1.0) if active else Color(0.55, 0.6, 0.75)))
+		(lbl.get_parent() as Control).modulate = Color(1.2, 1.2, 1.3) if active else Color(0.7, 0.7, 0.8)
+		if App.mode == "ai":
+			nm.text = App.t("you") if s == human_side else App.t("computer")
+		else:
+			nm.text = App.t("white") if s == 1 else App.t("black")
+
+
+func _process(delta: float) -> void:
+	if App.clock_minutes <= 0 or over or settings_box.visible:
+		return
+	clocks[rules.side] = clocks[rules.side] - delta
+	if clocks[rules.side] <= 0.0:
+		clocks[rules.side] = 0.0
+		_time_out(rules.side)
+	_refresh_clocks()
+
+
+func _time_out(loser: int) -> void:
+	over = true
+	selected = -1
+	_clear_markers()
+	var txt := ""
+	if App.mode == "ai":
+		txt = App.t("you_timeout") if loser == human_side else App.t("ai_timeout")
+	else:
+		txt = App.t("timeout_b") if loser == 1 else App.t("timeout_w")
+	status_label.text = txt
+	_refresh_clocks()
+
+
+# ---------------------------------------------------------------- hint
+
+func show_hint() -> void:
+	if busy or over or promo_box.visible:
+		return
+	if App.mode == "ai" and rules.side != human_side:
+		return
+	busy = true
+	hinting = true
+	status_label.text = App.t("thinking")
+	thread = Thread.new()
+	thread.start(_ai_work.bind(rules.copy(), 2))
+
+
+func _show_hint_move(m: int) -> void:
+	_update_status()
+	if m < 0:
+		return
+	_select(Rules.mv_from(m))
+	var glow := _overlay(Rules.mv_to(m), Color(0.3, 0.9, 1.0, 0.55))
+	markers.append(glow)
+	var tw := create_tween().set_loops(4)
+	tw.tween_property(glow, "transparency", 0.7, 0.35)
+	tw.tween_property(glow, "transparency", 0.0, 0.35)
 
 
 func _ask_promotion(options: Array[int]) -> void:
