@@ -570,11 +570,18 @@ func _clock_row(root: Control) -> HBoxContainer:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
 	root.add_child(row)
+	var name_p := PanelContainer.new()
+	name_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(name_p)
 	var name_l := Label.new()
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_l.add_theme_font_size_override("font_size", 30)
-	row.add_child(name_l)
+	name_p.add_child(name_l)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(spacer)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(220, 0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
