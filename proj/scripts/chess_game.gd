@@ -7,6 +7,7 @@ const Rules = preload("res://scripts/chess_rules.gd")
 const AI = preload("res://scripts/chess_ai.gd")
 const Themes = preload("res://scripts/themes.gd")
 const UiTheme = preload("res://scripts/ui_theme.gd")
+const Studio = preload("res://scripts/studio.gd")
 
 const MODEL_PATHS := {
 	1: "res://models/chess_pawn.glb",
@@ -37,7 +38,7 @@ var human_side := 1
 var thread: Thread
 
 var env: Environment
-var sky_mat: ProceduralSkyMaterial
+var table_node: MeshInstance3D
 var cam_pivot: Node3D
 var camera: Camera3D
 
@@ -65,26 +66,14 @@ func _exit_tree() -> void:
 # ---------------------------------------------------------------- world
 
 func _build_world() -> void:
-	env = Environment.new()
-	sky_mat = ProceduralSkyMaterial.new()
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.9
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.glow_intensity = 0.6
-	env.glow_bloom = 0.05
+	env = Studio.make_env()
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, 30, 0)
-	sun.light_energy = 1.3
+	sun.light_energy = 1.0
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 30.0
 	add_child(sun)
@@ -106,6 +95,12 @@ func _build_world() -> void:
 
 
 func _build_board() -> void:
+	table_node = MeshInstance3D.new()
+	var tm := PlaneMesh.new()
+	tm.size = Vector2(60, 60)
+	table_node.mesh = tm
+	table_node.position = Vector3(0, -0.385, 0)
+	add_child(table_node)
 	frame_node = MeshInstance3D.new()
 	var fm := BoxMesh.new()
 	fm.size = Vector3(9.3, 0.36, 9.3)
@@ -131,10 +126,8 @@ func apply_theme(id: int) -> void:
 		var f := sq & 7
 		square_nodes[sq].material_override = th.light if (r + f) % 2 == 1 else th.dark
 	frame_node.material_override = th.frame
-	sky_mat.sky_top_color = th.sky[0]
-	sky_mat.sky_horizon_color = th.sky[1]
-	sky_mat.ground_horizon_color = th.sky[1]
-	sky_mat.ground_bottom_color = th.sky[0].darkened(0.5)
+	table_node.material_override = th.table
+	env.background_color = th.bg
 	for sq in piece_nodes:
 		_paint(piece_nodes[sq], rules.board[sq] > 0)
 

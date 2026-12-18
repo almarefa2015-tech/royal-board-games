@@ -32,7 +32,7 @@ func _initialize() -> void:
 	for id in 8:
 		if only != "" and not (str(id) in only.split(",")):
 			continue
-		App.theme_id = id
+		root.get_node("App").theme_id = id
 		var g = ChessGame.new()
 		root.add_child(g)
 		for i in 60:

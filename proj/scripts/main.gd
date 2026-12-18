@@ -4,6 +4,7 @@ extends Node
 const ChessGame = preload("res://scripts/chess_game.gd")
 const Themes = preload("res://scripts/themes.gd")
 const UiTheme = preload("res://scripts/ui_theme.gd")
+const Studio = preload("res://scripts/studio.gd")
 
 var menu_layer: CanvasLayer
 var showcase: Node3D
@@ -11,7 +12,8 @@ var showcase_piece: Node3D
 var game: Node
 var theme_label: Label
 var level_row: HBoxContainer
-var sky_mat: ProceduralSkyMaterial
+var env: Environment
+var table: MeshInstance3D
 
 
 func _ready() -> void:
@@ -28,16 +30,7 @@ func _process(delta: float) -> void:
 func _build_showcase() -> void:
 	showcase = Node3D.new()
 	add_child(showcase)
-	var env := Environment.new()
-	sky_mat = ProceduralSkyMaterial.new()
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
+	env = Studio.make_env()
 	var we := WorldEnvironment.new()
 	we.environment = env
 	showcase.add_child(we)
@@ -56,10 +49,7 @@ func _build_showcase() -> void:
 
 func _refresh_showcase() -> void:
 	var th: Dictionary = Themes.build(App.theme_id)
-	sky_mat.sky_top_color = th.sky[0]
-	sky_mat.sky_horizon_color = th.sky[1]
-	sky_mat.ground_horizon_color = th.sky[1]
-	sky_mat.ground_bottom_color = th.sky[0].darkened(0.5)
+	env.background_color = th.bg
 	if showcase_piece:
 		showcase_piece.queue_free()
 	showcase_piece = Node3D.new()

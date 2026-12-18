@@ -22,10 +22,10 @@ jobs:
       - name: Render
         working-directory: proj
         env:
-          SHOTS_DIR: ${{ github.workspace }}/shots
           SHOTS_THEMES: ${{ github.event.inputs.themes }}
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
+          export SHOTS_DIR=$GITHUB_WORKSPACE/shots
           godot --headless --import > /dev/null 2>&1 || true
           xvfb-run -a -s "-screen 0 800x1400x24" timeout 900 godot --rendering-driver opengl3 --resolution 720x1280 --script res://tests/shots.gd 2>&1 | grep -v "^$" | tail -40
           ls -la $SHOTS_DIR
