@@ -1,0 +1,247 @@
+extends Node
+## Entry point: main menu with a 3D showcase, then the selected game.
+
+const ChessGame = preload("res://scripts/chess_game.gd")
+const Themes = preload("res://scripts/themes.gd")
+const UiTheme = preload("res://scripts/ui_theme.gd")
+
+var menu_layer: CanvasLayer
+var showcase: Node3D
+var showcase_piece: Node3D
+var game: Node
+var theme_label: Label
+var level_row: HBoxContainer
+var sky_mat: ProceduralSkyMaterial
+
+
+func _ready() -> void:
+	_show_menu()
+
+
+func _process(delta: float) -> void:
+	if showcase_piece:
+		showcase_piece.rotation.y += delta * 0.6
+
+
+# ---------------------------------------------------------------- showcase
+
+func _build_showcase() -> void:
+	showcase = Node3D.new()
+	add_child(showcase)
+	var env := Environment.new()
+	sky_mat = ProceduralSkyMaterial.new()
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	var we := WorldEnvironment.new()
+	we.environment = env
+	showcase.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40, 35, 0)
+	sun.light_energy = 1.4
+	showcase.add_child(sun)
+	var cam := Camera3D.new()
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.fov = 40
+	showcase.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 1.6, 4.2), Vector3(0, 0.55, 0), Vector3.UP)
+	cam.current = true
+	_refresh_showcase()
+
+
+func _refresh_showcase() -> void:
+	var th: Dictionary = Themes.build(App.theme_id)
+	sky_mat.sky_top_color = th.sky[0]
+	sky_mat.sky_horizon_color = th.sky[1]
+	sky_mat.ground_horizon_color = th.sky[1]
+	sky_mat.ground_bottom_color = th.sky[0].darkened(0.5)
+	if showcase_piece:
+		showcase_piece.queue_free()
+	showcase_piece = Node3D.new()
+	showcase.add_child(showcase_piece)
+	var base := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.1
+	cyl.bottom_radius = 1.15
+	cyl.height = 0.12
+	base.mesh = cyl
+	base.position.y = -0.06
+	base.material_override = th.frame
+	showcase_piece.add_child(base)
+	var top := MeshInstance3D.new()
+	var cyl2 := CylinderMesh.new()
+	cyl2.top_radius = 1.0
+	cyl2.bottom_radius = 1.0
+	cyl2.height = 0.02
+	top.mesh = cyl2
+	top.position.y = 0.01
+	top.material_override = th.dark
+	showcase_piece.add_child(top)
+	_add_model(showcase_piece, "res://models/chess_king.glb", 1.3, Vector3(-0.35, 0.02, 0), th.white)
+	_add_model(showcase_piece, "res://models/chess_queen.glb", 1.15, Vector3(0.35, 0.02, 0.1), th.black)
+
+
+func _add_model(parent: Node3D, path: String, height: float, pos: Vector3, mat: Material) -> void:
+	var model: Node3D = load(path).instantiate()
+	parent.add_child(model)
+	var box := AABB()
+	var first := true
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = mat
+		var a: AABB = (mi as MeshInstance3D).get_aabb()
+		box = a if first else box.merge(a)
+		first = false
+	if box.size.y > 0:
+		var s := height / box.size.y
+		model.scale = Vector3(s, s, s)
+		var c := box.get_center()
+		model.position = pos + Vector3(-c.x * s, -box.position.y * s, -c.z * s)
+
+
+# ---------------------------------------------------------------- menu
+
+func _show_menu() -> void:
+	if game:
+		game.queue_free()
+		game = null
+	_build_showcase()
+	menu_layer = CanvasLayer.new()
+	add_child(menu_layer)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = UiTheme.make()
+	root.layout_direction = Control.LAYOUT_DIRECTION_RTL if App.is_rtl() else Control.LAYOUT_DIRECTION_LTR
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_layer.add_child(root)
+
+	var title := Label.new()
+	title.text = App.t("title")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	title.offset_top = 70
+	title.add_theme_font_size_override("font_size", 56)
+	title.add_theme_color_override("font_color", UiTheme.GOLD)
+	title.add_theme_constant_override("outline_size", 10)
+	root.add_child(title)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	panel.offset_left = 30
+	panel.offset_right = -30
+	panel.offset_bottom = -40
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	root.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	panel.add_child(col)
+
+	_section(col, App.t("choose_game"))
+	var games := HBoxContainer.new()
+	games.add_theme_constant_override("separation", 10)
+	col.add_child(games)
+	var chess_b := _toggle(games, App.t("chess"), null)
+	chess_b.button_pressed = true
+	var bg := _toggle(games, App.t("backgammon") + "\n" + App.t("soon"), null)
+	bg.disabled = true
+	var dm := _toggle(games, App.t("dominoes") + "\n" + App.t("soon"), null)
+	dm.disabled = true
+
+	_section(col, App.t("mode"))
+	var modes := HBoxContainer.new()
+	modes.add_theme_constant_override("separation", 10)
+	col.add_child(modes)
+	var mgroup := ButtonGroup.new()
+	var ai_b := _toggle(modes, App.t("vs_ai"), mgroup)
+	var local_b := _toggle(modes, App.t("vs_local"), mgroup)
+	ai_b.button_pressed = App.mode == "ai"
+	local_b.button_pressed = App.mode == "local"
+	var online := Button.new()
+	online.text = App.t("online")
+	online.disabled = true
+	col.add_child(online)
+
+	level_row = HBoxContainer.new()
+	level_row.add_theme_constant_override("separation", 10)
+	col.add_child(level_row)
+	var lgroup := ButtonGroup.new()
+	for i in 3:
+		var lb := _toggle(level_row, App.t(["easy", "medium", "hard"][i]), lgroup)
+		lb.button_pressed = App.difficulty == i
+		lb.pressed.connect(func(): App.difficulty = i)
+	level_row.visible = App.mode == "ai"
+	ai_b.pressed.connect(func():
+		App.mode = "ai"
+		level_row.visible = true)
+	local_b.pressed.connect(func():
+		App.mode = "local"
+		level_row.visible = false)
+
+	_section(col, App.t("material"))
+	var trow := HBoxContainer.new()
+	trow.add_theme_constant_override("separation", 10)
+	col.add_child(trow)
+	var prev := Button.new()
+	prev.text = "◀"
+	prev.custom_minimum_size = Vector2(90, 80)
+	trow.add_child(prev)
+	theme_label = Label.new()
+	theme_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	theme_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	trow.add_child(theme_label)
+	var next := Button.new()
+	next.text = "▶"
+	next.custom_minimum_size = Vector2(90, 80)
+	trow.add_child(next)
+	prev.pressed.connect(func(): _change_theme(-1))
+	next.pressed.connect(func(): _change_theme(1))
+	theme_label.text = App.t("t%d" % App.theme_id)
+
+	var play := Button.new()
+	play.text = App.t("play")
+	play.custom_minimum_size = Vector2(0, 110)
+	play.add_theme_font_size_override("font_size", 42)
+	play.pressed.connect(_start_game)
+	col.add_child(play)
+
+
+func _section(parent: Control, text: String) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_color_override("font_color", UiTheme.GOLD)
+	l.add_theme_font_size_override("font_size", 26)
+	parent.add_child(l)
+
+
+func _toggle(parent: Control, text: String, group: ButtonGroup) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	if group:
+		b.button_group = group
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 84)
+	parent.add_child(b)
+	return b
+
+
+func _change_theme(step: int) -> void:
+	App.theme_id = posmod(App.theme_id + step, App.THEME_COUNT)
+	theme_label.text = App.t("t%d" % App.theme_id)
+	_refresh_showcase()
+
+
+func _start_game() -> void:
+	App.save()
+	menu_layer.queue_free()
+	showcase.queue_free()
+	showcase_piece = null
+	game = ChessGame.new()
+	add_child(game)
+	game.exit_to_menu.connect(func():
+		App.save()
+		_show_menu.call_deferred())

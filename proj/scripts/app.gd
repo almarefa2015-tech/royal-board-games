@@ -1,0 +1,87 @@
+extends Node
+## Autoload "App": language, saved settings and shared text.
+
+var lang := "en"
+var theme_id := 0
+var difficulty := 1
+var mode := "ai" # "ai" or "local"
+var game := "chess"
+
+const SAVE := "user://settings.cfg"
+
+const TEXT := {
+	"title": {"en": "Royal Board Games", "ar": "ألعاب الطاولة الملكية"},
+	"chess": {"en": "Chess", "ar": "الشطرنج"},
+	"backgammon": {"en": "Backgammon", "ar": "الطاولة"},
+	"dominoes": {"en": "Dominoes", "ar": "الدومينو"},
+	"soon": {"en": "Coming soon", "ar": "قريبًا"},
+	"vs_ai": {"en": "vs Computer", "ar": "ضد الكمبيوتر"},
+	"vs_local": {"en": "2 Players", "ar": "لاعبين على نفس الجهاز"},
+	"online": {"en": "Online vs friend (soon)", "ar": "أونلاين ضد صاحبك (قريبًا)"},
+	"easy": {"en": "Easy", "ar": "سهل"},
+	"medium": {"en": "Medium", "ar": "متوسط"},
+	"hard": {"en": "Hard", "ar": "صعب"},
+	"material": {"en": "Material", "ar": "الخامة"},
+	"play": {"en": "Play", "ar": "العب"},
+	"back": {"en": "Menu", "ar": "القائمة"},
+	"undo": {"en": "Undo", "ar": "تراجع"},
+	"new": {"en": "New game", "ar": "دور جديد"},
+	"white_turn": {"en": "White to move", "ar": "دور الأبيض"},
+	"black_turn": {"en": "Black to move", "ar": "دور الأسود"},
+	"your_turn": {"en": "Your move", "ar": "دورك"},
+	"thinking": {"en": "Computer is thinking…", "ar": "الكمبيوتر بيفكر…"},
+	"check": {"en": "Check!", "ar": "كش ملك!"},
+	"checkmate_w": {"en": "Checkmate — White wins", "ar": "كش مات — الأبيض كسب"},
+	"checkmate_b": {"en": "Checkmate — Black wins", "ar": "كش مات — الأسود كسب"},
+	"you_win": {"en": "Checkmate — You win!", "ar": "كش مات — انت كسبت!"},
+	"you_lose": {"en": "Checkmate — Computer wins", "ar": "كش مات — الكمبيوتر كسب"},
+	"stalemate": {"en": "Draw — stalemate", "ar": "تعادل — الملك محاصر"},
+	"fifty": {"en": "Draw — 50-move rule", "ar": "تعادل — قاعدة الـ50 نقلة"},
+	"repetition": {"en": "Draw — repetition", "ar": "تعادل — تكرار النقلات"},
+	"material_draw": {"en": "Draw — not enough pieces", "ar": "تعادل — القطع مش كفاية"},
+	"promote": {"en": "Promote to", "ar": "رقّي العسكري إلى"},
+	"queen": {"en": "Queen", "ar": "وزير"},
+	"rook": {"en": "Rook", "ar": "طابية"},
+	"bishop": {"en": "Bishop", "ar": "فيل"},
+	"knight": {"en": "Knight", "ar": "حصان"},
+	"choose_game": {"en": "Choose a game", "ar": "اختار اللعبة"},
+	"mode": {"en": "Mode", "ar": "طريقة اللعب"},
+	"level": {"en": "Level", "ar": "المستوى"},
+	"t0": {"en": "Red Epoxy & Gold", "ar": "إيبوكسي أحمر ودهب"},
+	"t1": {"en": "Sea Resin", "ar": "ريزن البحر"},
+	"t2": {"en": "Wood & Resin River", "ar": "خشب ونهر ريزن"},
+	"t3": {"en": "Silver Glitter on Navy", "ar": "جليتر فضي على كحلي"},
+	"t4": {"en": "Marble & Agate", "ar": "رخام وعقيق"},
+	"t5": {"en": "Frosted Glass", "ar": "زجاج مطفي"},
+	"t6": {"en": "Gold & Silver", "ar": "دهب وفضة"},
+	"t7": {"en": "Neon", "ar": "نيون"},
+}
+
+const THEME_COUNT := 8
+
+
+func _ready() -> void:
+	lang = "ar" if OS.get_locale_language() == "ar" else "en"
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE) == OK:
+		theme_id = int(cfg.get_value("s", "theme", 0))
+		difficulty = int(cfg.get_value("s", "difficulty", 1))
+		mode = str(cfg.get_value("s", "mode", "ai"))
+
+
+func save() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("s", "theme", theme_id)
+	cfg.set_value("s", "difficulty", difficulty)
+	cfg.set_value("s", "mode", mode)
+	cfg.save(SAVE)
+
+
+func t(key: String) -> String:
+	if TEXT.has(key):
+		return TEXT[key].get(lang, TEXT[key]["en"])
+	return key
+
+
+func is_rtl() -> bool:
+	return lang == "ar"
