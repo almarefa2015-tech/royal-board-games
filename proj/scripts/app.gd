@@ -5,6 +5,9 @@ var lang := "en"
 var theme_id := 8
 var difficulty := 1
 var clock_minutes := 10 # 0 = no clock
+var sound_on := true
+var _sounds := {}
+var _players: Array[AudioStreamPlayer] = []
 var mode := "ai" # "ai" or "local"
 var game := "chess"
 
@@ -62,6 +65,8 @@ const TEXT := {
 	"computer": {"en": "Computer", "ar": "الكمبيوتر"},
 	"white": {"en": "White", "ar": "الأبيض"},
 	"black": {"en": "Black", "ar": "الأسود"},
+	"sound_on": {"en": "Sound: On", "ar": "الصوت: شغال"},
+	"sound_off": {"en": "Sound: Off", "ar": "الصوت: مقفول"},
 	"t0": {"en": "Red Epoxy & Gold", "ar": "إيبوكسي أحمر ودهب"},
 	"t1": {"en": "Sea Resin", "ar": "ريزن البحر"},
 	"t2": {"en": "Wood & Resin River", "ar": "خشب ونهر ريزن"},
@@ -77,6 +82,12 @@ const THEME_COUNT := 9
 
 
 func _ready() -> void:
+	for n in ["move", "capture", "pick", "check", "end", "click"]:
+		_sounds[n] = load("res://sfx/%s.wav" % n)
+	for i in 6:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		_players.append(p)
 	lang = "ar" if OS.get_locale_language() == "ar" else "en"
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE) == OK:
@@ -84,6 +95,7 @@ func _ready() -> void:
 		difficulty = int(cfg.get_value("s", "difficulty", 1))
 		mode = str(cfg.get_value("s", "mode", "ai"))
 		clock_minutes = int(cfg.get_value("s", "clock", 10))
+		sound_on = bool(cfg.get_value("s", "sound", true))
 
 
 func save() -> void:
@@ -92,6 +104,7 @@ func save() -> void:
 	cfg.set_value("s", "difficulty", difficulty)
 	cfg.set_value("s", "mode", mode)
 	cfg.set_value("s", "clock", clock_minutes)
+	cfg.set_value("s", "sound", sound_on)
 	cfg.save(SAVE)
 
 
@@ -103,3 +116,15 @@ func t(key: String) -> String:
 
 func is_rtl() -> bool:
 	return lang == "ar"
+
+
+func sfx(name: String, volume_db: float = 0.0) -> void:
+	if not sound_on or not _sounds.has(name):
+		return
+	for p in _players:
+		if not p.playing:
+			p.stream = _sounds[name]
+			p.volume_db = volume_db
+			p.pitch_scale = randf_range(0.97, 1.03)
+			p.play()
+			return

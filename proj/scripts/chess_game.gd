@@ -349,6 +349,8 @@ func _tap(screen_pos: Vector2) -> void:
 
 
 func _select(sq: int) -> void:
+	if sq >= 0 and sq != selected:
+		App.sfx("pick")
 	selected = sq
 	targets.clear()
 	if sq >= 0:
@@ -395,7 +397,9 @@ func play_move(m: int) -> void:
 		piece_nodes[rt] = rook
 		var rtw := create_tween()
 		rtw.tween_property(rook, "position", sq_pos(rt), 0.4).set_trans(Tween.TRANS_SINE)
+		rtw.tween_callback(App.sfx.bind("move", -4.0))
 	await tw.finished
+	App.sfx("capture" if victim else "move")
 	if promo:
 		mover.queue_free()
 		mover = _make_piece(promo * side_before)
@@ -410,10 +414,13 @@ func play_move(m: int) -> void:
 func _after_move() -> void:
 	var state: String = rules.game_state()
 	if state != "":
+		App.sfx("end")
 		over = true
 		_update_status(state)
 		return
 	_update_status()
+	if rules.in_check(rules.side):
+		App.sfx("check", -3.0)
 	if App.mode == "local":
 		_face_side(rules.side, true)
 	elif rules.side != human_side:
@@ -557,6 +564,14 @@ func _build_hud() -> void:
 	trow.add_child(nxt)
 	prev.pressed.connect(func(): _step_theme(-1))
 	nxt.pressed.connect(func(): _step_theme(1))
+	var snd := Button.new()
+	snd.text = App.t("sound_on") if App.sound_on else App.t("sound_off")
+	snd.custom_minimum_size = Vector2(0, 90)
+	snd.pressed.connect(func():
+		App.sound_on = not App.sound_on
+		App.save()
+		snd.text = App.t("sound_on") if App.sound_on else App.t("sound_off"))
+	col.add_child(snd)
 	for pair in [["back", func(): exit_to_menu.emit()], ["close", func(): settings_box.visible = false]]:
 		var b := Button.new()
 		b.text = App.t(pair[0])
@@ -603,6 +618,7 @@ func _icon_button(parent: Control, path: String, cb: Callable) -> TextureButton:
 	b.custom_minimum_size = Vector2(160, 160)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(cb)
+	b.pressed.connect(App.sfx.bind("click"))
 	b.button_down.connect(func():
 		b.pivot_offset = b.size * 0.5
 		b.scale = Vector2(0.9, 0.9)
@@ -682,6 +698,7 @@ func _time_out(loser: int) -> void:
 	else:
 		txt = App.t("timeout_b") if loser == 1 else App.t("timeout_w")
 	status_label.text = txt
+	App.sfx("end")
 	_refresh_clocks()
 
 
