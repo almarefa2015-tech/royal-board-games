@@ -441,7 +441,7 @@ func _update_status(state: String = "") -> void:
 	var txt := ""
 	match state:
 		"checkmate":
-			var winner := -rules.side
+			var winner: int = -rules.side
 			if App.mode == "ai":
 				txt = App.t("you_win") if winner == human_side else App.t("you_lose")
 			else:

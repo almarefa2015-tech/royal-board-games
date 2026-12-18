@@ -34,7 +34,8 @@ jobs:
         working-directory: proj
         run: |
           mkdir -v -p build
-          godot --headless --import || true
+          godot --headless --import 2>&1 | tee import.log || true
+          if grep -q "SCRIPT ERROR" import.log; then echo "::error::GDScript errors found"; exit 1; fi
           godot --headless --export-debug "Android" build/royalboardgames.apk
           ls -la build
 
