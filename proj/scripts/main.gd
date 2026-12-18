@@ -109,6 +109,17 @@ func _show_menu() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_layer.add_child(root)
 
+	var logo := TextureRect.new()
+	logo.texture = load("res://ui/logo.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	logo.offset_left = -150
+	logo.offset_right = 150
+	logo.offset_top = 150
+	logo.offset_bottom = 450
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(logo)
 	var title := Label.new()
 	title.text = App.t("title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
