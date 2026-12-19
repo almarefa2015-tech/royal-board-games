@@ -123,7 +123,7 @@ func _build_world() -> void:
 	opp_light.spot_range = 12.0
 	opp_light.spot_angle = 17.0
 	opp_light.spot_angle_attenuation = 2.0
-	opp_light.light_energy = 1.3
+	opp_light.light_energy = 0.8
 	opp_light.light_color = Color(1.0, 0.93, 0.85)
 	add_child(opp_light)
 

@@ -65,11 +65,11 @@ func _vivid(n: Node) -> void:
 			if m == null:
 				continue
 			var c := m.duplicate() as StandardMaterial3D
-			c.roughness = 0.8
+			c.roughness = 0.85
 			c.emission_enabled = true
 			c.emission_texture = c.albedo_texture
 			c.emission = Color.WHITE
-			c.emission_energy_multiplier = 0.35
+			c.emission_energy_multiplier = 0.12
 			mi.set_surface_override_material(i, c)
 	for ch in n.get_children():
 		_vivid(ch)
