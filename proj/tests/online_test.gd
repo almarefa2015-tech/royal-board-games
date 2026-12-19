@@ -1,7 +1,6 @@
 extends SceneTree
 ## CI test against the real Firebase database: create room, join, send a move both ways.
 
-var OnlineScript = load("res://scripts/online.gd")
 
 
 func wait_until(cond: Callable, seconds: float) -> bool:
@@ -15,6 +14,7 @@ func wait_until(cond: Callable, seconds: float) -> bool:
 
 
 func _initialize() -> void:
+	var OnlineScript = load("res://scripts/online.gd")
 	var host = OnlineScript.new()
 	var guest = OnlineScript.new()
 	root.add_child(host)

@@ -33,8 +33,12 @@ func _ready() -> void:
 	_send.request_completed.connect(_on_sent)
 
 
+func _app() -> Node:
+	return get_node("/root/App")
+
+
 func base_url() -> String:
-	return App.FIREBASE_URL.trim_suffix("/")
+	return _app().FIREBASE_URL.trim_suffix("/")
 
 
 func available() -> bool:
@@ -51,7 +55,7 @@ func create_room() -> void:
 	reset()
 	code = "%06d" % randi_range(0, 999999)
 	side = 1
-	var body := {"status": "waiting", "clock": App.clock_minutes, "host_side": 1, "created": {".sv": "timestamp"}}
+	var body := {"status": "waiting", "clock": _app().clock_minutes, "host_side": 1, "created": {".sv": "timestamp"}}
 	var req := HTTPRequest.new()
 	add_child(req)
 	req.request_completed.connect(func(result: int, rc: int, _h, _b):
@@ -83,7 +87,7 @@ func join_room(c: String) -> void:
 		if str(data.get("status", "")) != "waiting":
 			failed.emit("room_full")
 			return
-		App.clock_minutes = int(data.get("clock", App.clock_minutes))
+		_app().clock_minutes = int(data.get("clock", _app().clock_minutes))
 		_patch({"status": "playing"})
 		status = "playing"
 		active = true
