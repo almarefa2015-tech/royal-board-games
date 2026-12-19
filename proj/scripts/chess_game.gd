@@ -83,7 +83,7 @@ func _build_world() -> void:
 
 	# One lamp above the board: a pool of warm light, dark surroundings.
 	lamp = SpotLight3D.new()
-	lamp.position = Vector3(-1.5, 11.0, 3.0)
+	lamp.position = Vector3(-10.0, 6.0, 0.5) # low side light (option D)
 	lamp.look_at_from_position(lamp.position, Vector3(0, 0, 0.3), Vector3.UP)
 	lamp.spot_range = 30.0
 	lamp.spot_angle = 34.0
