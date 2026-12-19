@@ -14,6 +14,9 @@ func wait_until(cond: Callable, seconds: float) -> bool:
 
 
 func _initialize() -> void:
+	await process_frame
+	await process_frame
+	print("App present: ", root.has_node("App"))
 	var OnlineScript = load("res://scripts/online.gd")
 	var host = OnlineScript.new()
 	var guest = OnlineScript.new()
