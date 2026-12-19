@@ -45,6 +45,7 @@ func setup(difficulty: int) -> void:
 	model = ps.instantiate()
 	add_child(model)
 	anim = _find_player(model)
+	_vivid(model)
 	if anim:
 		for role in LOOPING:
 			var a := _clip(role)
@@ -53,6 +54,25 @@ func setup(difficulty: int) -> void:
 		anim.animation_finished.connect(_on_finished)
 	base_state = "idle"
 	play("greet")
+
+
+## Keep the painted colours bright even in the dim corner behind the board.
+func _vivid(n: Node) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if m == null:
+				continue
+			var c := m.duplicate() as StandardMaterial3D
+			c.roughness = 0.8
+			c.emission_enabled = true
+			c.emission_texture = c.albedo_texture
+			c.emission = Color.WHITE
+			c.emission_energy_multiplier = 0.35
+			mi.set_surface_override_material(i, c)
+	for ch in n.get_children():
+		_vivid(ch)
 
 
 func _find_player(n: Node) -> AnimationPlayer:

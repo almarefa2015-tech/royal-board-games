@@ -114,15 +114,16 @@ func _build_world() -> void:
 
 	# Funny AI opponent sitting behind the far side of the board.
 	opp = Opponent.new()
-	opp.position = Vector3(0, -0.385, -6.6)
-	opp.scale = Vector3.ONE * 2.1
+	opp.position = Vector3(0, -0.385, -6.2)
+	opp.scale = Vector3.ONE * 2.5
 	add_child(opp)
 	opp_light = SpotLight3D.new()
-	opp_light.position = Vector3(0, 6.5, -1.5)
-	opp_light.look_at_from_position(opp_light.position, Vector3(0, 2.0, -6.6), Vector3.UP)
-	opp_light.spot_range = 14.0
-	opp_light.spot_angle = 24.0
-	opp_light.light_energy = 2.2
+	opp_light.position = Vector3(0, 5.5, -1.0)
+	opp_light.look_at_from_position(opp_light.position, Vector3(0, 2.6, -6.2), Vector3.UP)
+	opp_light.spot_range = 12.0
+	opp_light.spot_angle = 17.0
+	opp_light.spot_angle_attenuation = 2.0
+	opp_light.light_energy = 1.3
 	opp_light.light_color = Color(1.0, 0.93, 0.85)
 	add_child(opp_light)
 

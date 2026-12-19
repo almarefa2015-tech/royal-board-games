@@ -23,7 +23,7 @@ func _initialize() -> void:
 	var app = root.get_node("App")
 	app.mode = "ai"
 	app.theme_id = 8
-	for lvl in [1, 2]:
+	for lvl in [0, 1, 2]:
 		app.difficulty = lvl
 		var g = load("res://scripts/chess_game.gd").new()
 		root.add_child(g)
@@ -33,8 +33,8 @@ func _initialize() -> void:
 		if g.opp.anim:
 			print("  clips ", g.opp.anim.get_animation_list())
 		await snap("c%d_wide" % lvl)
-		g.camera.look_at_from_position(Vector3(0, 4.5, -0.5), Vector3(0, 2.2, -6.6), Vector3.UP)
-		for role in ["idle", "think", "point", "taunt", "hit", "jump", "happy", "sad", "dance", "greet"]:
+		g.camera.look_at_from_position(Vector3(0, 3.6, -1.2), Vector3(0, 2.3, -6.2), Vector3.UP)
+		for role in ["idle", "think", "point", "taunt", "hit", "dance"]:
 			g.opp.play(role)
 			for i in 40:
 				await process_frame
