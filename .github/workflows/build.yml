@@ -9,12 +9,36 @@ permissions:
   contents: write
 
 jobs:
+  ads-plugin:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+      - name: Build RoyalAds AAR
+        run: gradle -p android_plugin assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: royalads-aar
+          path: android_plugin/build/outputs/aar/RoyalAds-release.aar
+
   export-android:
+    needs: ads-plugin
     runs-on: ubuntu-22.04
     container:
       image: barichello/godot-ci:4.3
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: royalads-aar
+          path: proj/addons/royal_ads/bin
 
       - name: Setup export templates and debug keystore
         run: |
@@ -30,6 +54,16 @@ jobs:
           echo "export/android/debug_keystore_pass = \"android\"" >> $SETTINGS
           echo "export/android/java_sdk_path = \"/usr/lib/jvm/java-17-openjdk-amd64\"" >> $SETTINGS
 
+      - name: Install Android gradle build template
+        working-directory: proj
+        run: |
+          mkdir -p android/build
+          unzip -q -o ~/.local/share/godot/export_templates/4.3.stable/android_source.zip -d android/build
+          echo -n "4.3.stable" > android/.build_version
+          touch android/build/.gdignore
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          ls android/build | head
+
       - name: Import project and export APK
         working-directory: proj
         run: |
@@ -40,12 +74,16 @@ jobs:
           if grep -q "SCRIPT ERROR" smoke.log || ! grep -q "SMOKE RESULT: OK" smoke.log; then echo "::error::Smoke test failed"; exit 1; fi
           timeout 300 godot --headless --script res://tests/online_test.gd 2>&1 | tee online.log || true
           grep -q "ONLINE RESULT: OK" online.log || echo "::warning::Online test failed"
-          godot --headless --export-debug "Android" build/royalboardgames.apk
+          godot --headless --export-debug "Android" build/royalboardgames.apk 2>&1 | tail -40
+          godot --headless --export-release "Android AAB" build/royalboardgames-unsigned.aab 2>&1 | tail -40
           ls -la build
+          test -f build/royalboardgames.apk
 
       - name: Publish APK to Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Royal Board Games test build ${{ github.run_number }}
-          files: proj/build/royalboardgames.apk
+          files: |
+            proj/build/royalboardgames.apk
+            proj/build/royalboardgames-unsigned.aab

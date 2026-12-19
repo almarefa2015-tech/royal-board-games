@@ -2,3 +2,7 @@ proj/.godot/
 proj/build/
 *.keystore
 proj/android/
+android_plugin/build/
+android_plugin/.gradle/
+proj/android/
+proj/addons/royal_ads/bin/*.aar

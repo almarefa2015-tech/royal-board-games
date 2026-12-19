@@ -1,0 +1,11 @@
+plugins { id 'com.android.library' version '8.2.2' }
+android {
+    namespace 'com.khaled.royalads'
+    compileSdk 34
+    defaultConfig { minSdk 24 }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    compileOnly 'org.godotengine:godot:4.3.0.stable'
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
+}

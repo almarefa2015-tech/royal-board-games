@@ -14,6 +14,7 @@ var _players: Array[AudioStreamPlayer] = []
 var mode := "ai" # "ai", "local" or "online"
 var online_side := 1
 var net: Node
+var ads: Node
 
 ## Firebase Realtime Database URL, e.g. https://royal-board-games-xxxx.firebasedatabase.app
 const FIREBASE_URL := "https://royal-board-games-be7e0-default-rtdb.europe-west1.firebasedatabase.app"
@@ -65,6 +66,8 @@ const TEXT := {
 	"settings": {"en": "Settings", "ar": "الإعدادات"},
 	"close": {"en": "Close", "ar": "إغلاق"},
 	"hint": {"en": "Hint", "ar": "تلميح"},
+	"hint_ad": {"en": "Watch a short ad for another hint", "ar": "شاهد إعلانًا قصيرًا لتلميح إضافي"},
+	"no_hints": {"en": "No more hints right now", "ar": "لا توجد تلميحات الآن"},
 	"timeout_w": {"en": "Time's up — White wins", "ar": "الوقت خلص — الأبيض كسب"},
 	"timeout_b": {"en": "Time's up — Black wins", "ar": "الوقت خلص — الأسود كسب"},
 	"you_timeout": {"en": "Time's up — Computer wins", "ar": "وقتك خلص — الكمبيوتر كسب"},
@@ -119,6 +122,8 @@ const THEME_COUNT := 9
 func _ready() -> void:
 	net = load("res://scripts/online.gd").new()
 	add_child(net)
+	ads = load("res://scripts/ads.gd").new()
+	add_child(ads)
 	for n in ["move", "capture", "pick", "check", "end", "click"]:
 		_sounds[n] = load("res://sfx/%s.wav" % n)
 	for i in 6:

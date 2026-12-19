@@ -328,6 +328,9 @@ func new_game() -> void:
 		return
 	if busy and thread and thread.is_started():
 		return
+	if not rules.history.is_empty():
+		App.ads.game_finished()
+	App.ads.new_game_started()
 	rules.reset()
 	over = false
 	selected = -1
@@ -920,6 +923,21 @@ func show_hint() -> void:
 	if App.mode == "online" or busy or over or promo_box.visible:
 		return
 	if App.mode == "ai" and rules.side != human_side:
+		return
+	if not App.ads.use_free_hint():
+		if App.ads.can_watch_for_hint():
+			status_label.text = App.t("hint_ad")
+			if not App.ads.reward_granted.is_connected(_start_hint):
+				App.ads.reward_granted.connect(_start_hint, CONNECT_ONE_SHOT)
+			App.ads.watch_for_hint()
+		else:
+			status_label.text = App.t("no_hints")
+		return
+	_start_hint()
+
+
+func _start_hint() -> void:
+	if busy or over:
 		return
 	busy = true
 	hinting = true
