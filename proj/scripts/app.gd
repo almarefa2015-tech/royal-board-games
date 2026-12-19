@@ -5,6 +5,8 @@ var lang := "en"
 var theme_id := 8
 var difficulty := 1
 var clock_minutes := 10 # 0 = no clock
+var increment_seconds := 0
+var move_seconds := 0 # per-move timer, 0 = off
 var sound_on := true
 var brightness := 0.4
 var _sounds := {}
@@ -93,6 +95,13 @@ const TEXT := {
 	"friend_timeout": {"en": "Friend ran out of time — You win!", "ar": "وقت صاحبك خلص — انت كسبت!"},
 	"you_timeout_f": {"en": "Time's up — Friend wins", "ar": "وقتك خلص — صاحبك كسب"},
 	"share_text": {"en": "Play chess with me in Royal Board Games! Room code: ", "ar": "تعالى نلعب شطرنج في ألعاب الطاولة الملكية! كود الغرفة: "},
+	"total_time": {"en": "Game time", "ar": "وقت الدور كله"},
+	"increment": {"en": "Bonus per move", "ar": "زيادة مع كل نقلة"},
+	"move_timer": {"en": "Time per move", "ar": "وقت كل نقلة"},
+	"none": {"en": "None", "ar": "من غير"},
+	"sec": {"en": "s", "ar": "ث"},
+	"done": {"en": "Done", "ar": "تمام"},
+	"auto_move": {"en": "Time's up — a move was played for you", "ar": "وقت النقلة خلص — اتلعبت نقلة بدالك"},
 	"t0": {"en": "Red Epoxy & Gold", "ar": "إيبوكسي أحمر ودهب"},
 	"t1": {"en": "Sea Resin", "ar": "ريزن البحر"},
 	"t2": {"en": "Wood & Resin River", "ar": "خشب ونهر ريزن"},
@@ -125,6 +134,8 @@ func _ready() -> void:
 		if mode == "online":
 			mode = "ai"
 		clock_minutes = int(cfg.get_value("s", "clock", 10))
+		increment_seconds = int(cfg.get_value("s", "inc", 0))
+		move_seconds = int(cfg.get_value("s", "move", 0))
 		sound_on = bool(cfg.get_value("s", "sound", true))
 		brightness = float(cfg.get_value("s", "brightness", 0.4))
 
@@ -135,6 +146,8 @@ func save() -> void:
 	cfg.set_value("s", "difficulty", difficulty)
 	cfg.set_value("s", "mode", mode)
 	cfg.set_value("s", "clock", clock_minutes)
+	cfg.set_value("s", "inc", increment_seconds)
+	cfg.set_value("s", "move", move_seconds)
 	cfg.set_value("s", "sound", sound_on)
 	cfg.set_value("s", "brightness", brightness)
 	cfg.save(SAVE)

@@ -55,7 +55,7 @@ func create_room() -> void:
 	reset()
 	code = "%06d" % randi_range(0, 999999)
 	side = 1
-	var body := {"status": "waiting", "clock": _app().clock_minutes, "host_side": 1, "created": {".sv": "timestamp"}}
+	var body := {"status": "waiting", "clock": _app().clock_minutes, "inc": _app().increment_seconds, "move": _app().move_seconds, "host_side": 1, "created": {".sv": "timestamp"}}
 	var req := HTTPRequest.new()
 	add_child(req)
 	req.request_completed.connect(func(result: int, rc: int, _h, _b):
@@ -88,6 +88,8 @@ func join_room(c: String) -> void:
 			failed.emit("room_full")
 			return
 		_app().clock_minutes = int(data.get("clock", _app().clock_minutes))
+		_app().increment_seconds = int(data.get("inc", 0))
+		_app().move_seconds = int(data.get("move", 0))
 		_patch({"status": "playing"})
 		status = "playing"
 		active = true

@@ -75,6 +75,23 @@ func _initialize() -> void:
 	for i in 10:
 		await process_frame
 	print("scene boot OK")
+	var app0 = root.get_node("App")
+	app0.clock_minutes = 5
+	app0.increment_seconds = 2
+	app0.move_seconds = 15
+	var tg = load("res://scripts/chess_game.gd").new()
+	root.add_child(tg)
+	for i in 5:
+		await process_frame
+	var before: float = tg.clocks[1]
+	tg.play_move(tg.rules.legal_moves()[0])
+	for i in 40:
+		await process_frame
+	check("increment added", tg.clocks[1] > before, true)
+	check("move timer reset", tg.move_left > 14.0, true)
+	tg.queue_free()
+	app0.move_seconds = 0
+	app0.increment_seconds = 0
 	var app = root.get_node("App")
 	app.mode = "online"
 	app.online_side = -1

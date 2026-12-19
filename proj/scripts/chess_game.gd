@@ -56,6 +56,10 @@ var bottom_name: Label
 var clocks := {1: 0.0, -1: 0.0}
 var view_side := 1
 var hinting := false
+var move_left := 0.0
+var _last_tick := -1
+var top_move: Label
+var bottom_move: Label
 
 
 func _ready() -> void:
@@ -323,6 +327,7 @@ func new_game() -> void:
 func undo() -> void:
 	if App.mode == "online" or busy or rules.history.is_empty():
 		return
+	_reset_move_timer()
 	rules.undo_move()
 	if App.mode == "ai" and rules.side != human_side and not rules.history.is_empty():
 		rules.undo_move()
@@ -416,6 +421,8 @@ func play_move(m: int, remote: bool = false) -> void:
 	var victim: Node3D = piece_nodes.get(cap_sq)
 	var side_before: int = rules.side
 	rules.make_move(m)
+	if App.clock_minutes > 0 and not remote:
+		clocks[side_before] = clocks[side_before] + App.increment_seconds
 	if App.mode == "online" and not remote:
 		App.net.send_move(rules.history.size() - 1, m, clocks[human_side])
 	piece_nodes.erase(from)
@@ -454,6 +461,7 @@ func play_move(m: int, remote: bool = false) -> void:
 
 
 func _after_move() -> void:
+	_reset_move_timer()
 	var state: String = rules.game_state()
 	if state != "":
 		App.sfx("end")
@@ -559,8 +567,10 @@ func _build_hud() -> void:
 	top_name = top_row.get_meta("name")
 	bottom_clock = bottom_row.get_meta("clock")
 	bottom_name = bottom_row.get_meta("name")
-	top_row.visible = App.clock_minutes > 0
-	bottom_row.visible = App.clock_minutes > 0
+	top_move = top_row.get_meta("move")
+	bottom_move = bottom_row.get_meta("move")
+	top_row.visible = App.clock_minutes > 0 or App.move_seconds > 0
+	bottom_row.visible = top_row.visible
 
 	var bar := HBoxContainer.new()
 	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -666,6 +676,18 @@ func _clock_row(root: Control) -> HBoxContainer:
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 50)
 	panel.add_child(lbl)
+	var mpanel := PanelContainer.new()
+	mpanel.custom_minimum_size = Vector2(120, 0)
+	mpanel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(mpanel)
+	row.move_child(mpanel, 2)
+	var mlbl := Label.new()
+	mlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mlbl.add_theme_font_size_override("font_size", 40)
+	mpanel.add_child(mlbl)
+	mpanel.visible = App.move_seconds > 0
+	panel.visible = App.clock_minutes > 0
+	row.set_meta("move", mlbl)
 	row.set_meta("clock", lbl)
 	row.set_meta("name", name_l)
 	return row
@@ -708,7 +730,13 @@ func _step_theme(step: int) -> void:
 
 func _reset_clocks() -> void:
 	clocks = {1: App.clock_minutes * 60.0, -1: App.clock_minutes * 60.0}
+	_reset_move_timer()
 	_refresh_clocks()
+
+
+func _reset_move_timer() -> void:
+	move_left = float(App.move_seconds)
+	_last_tick = -1
 
 
 func _bottom_side() -> int:
@@ -724,10 +752,16 @@ func _refresh_clocks() -> void:
 	if top_clock == null:
 		return
 	var bs := _bottom_side()
-	for pair in [[bottom_clock, bottom_name, bs], [top_clock, top_name, -bs]]:
+	for pair in [[bottom_clock, bottom_name, bs, bottom_move], [top_clock, top_name, -bs, top_move]]:
 		var lbl: Label = pair[0]
 		var nm: Label = pair[1]
 		var s: int = pair[2]
+		var ml: Label = pair[3]
+		if App.move_seconds > 0:
+			var mine: bool = s == rules.side and not over
+			ml.text = str(int(ceil(maxf(move_left, 0.0)))) if mine else "–"
+			ml.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3) if mine and move_left <= 5.0 else Color(1.0, 0.85, 0.4))
+			(ml.get_parent() as Control).modulate = Color(1.2, 1.2, 1.3) if mine else Color(0.6, 0.6, 0.7)
 		var t: float = clocks.get(s, 0.0)
 		lbl.text = _fmt(t)
 		var active: bool = s == rules.side and not over
@@ -744,13 +778,48 @@ func _refresh_clocks() -> void:
 func _process(delta: float) -> void:
 	if App.mode == "online":
 		_sync_online()
-	if App.clock_minutes <= 0 or over or (settings_box.visible and App.mode != "online"):
+	if over or (settings_box.visible and App.mode != "online"):
 		return
-	clocks[rules.side] = clocks[rules.side] - delta
-	if clocks[rules.side] <= 0.0:
-		clocks[rules.side] = 0.0
-		_time_out(rules.side)
-	_refresh_clocks()
+	if App.clock_minutes > 0:
+		clocks[rules.side] = clocks[rules.side] - delta
+		if clocks[rules.side] <= 0.0:
+			clocks[rules.side] = 0.0
+			_time_out(rules.side)
+			return
+	if App.move_seconds > 0:
+		_tick_move(delta)
+	if App.clock_minutes > 0 or App.move_seconds > 0:
+		_refresh_clocks()
+
+
+func _tick_move(delta: float) -> void:
+	# the computer plays fast and isn't limited; online, each phone enforces its own player's timer
+	if App.mode == "ai" and rules.side != human_side:
+		return
+	if busy and not hinting:
+		return
+	move_left -= delta
+	var secs := int(ceil(move_left))
+	if secs <= 5 and secs > 0 and secs != _last_tick:
+		_last_tick = secs
+		App.sfx("click", 2.0)
+	if move_left > 0.0:
+		return
+	if App.mode == "online" and rules.side != human_side:
+		return
+	_auto_move()
+
+
+func _auto_move() -> void:
+	_reset_move_timer()
+	if hinting:
+		return
+	promo_box.visible = false
+	var moves: Array[int] = rules.legal_moves()
+	if moves.is_empty():
+		return
+	status_label.text = App.t("auto_move")
+	play_move(moves[randi() % moves.size()])
 
 
 func _sync_online() -> void:

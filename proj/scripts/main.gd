@@ -199,14 +199,11 @@ func _show_menu() -> void:
 		level_row.visible = false)
 
 	_section(col, App.t("clock"))
-	var crow := HBoxContainer.new()
-	crow.add_theme_constant_override("separation", 8)
-	col.add_child(crow)
-	var cgroup := ButtonGroup.new()
-	for mins in [0, 5, 10, 15]:
-		var cb := _toggle(crow, App.t("no_clock") if mins == 0 else "%d %s" % [mins, App.t("min")], cgroup)
-		cb.button_pressed = App.clock_minutes == mins
-		cb.pressed.connect(func(): App.clock_minutes = mins)
+	var clock_b := Button.new()
+	clock_b.text = _clock_summary()
+	clock_b.custom_minimum_size = Vector2(0, 84)
+	clock_b.pressed.connect(func(): _open_clock_panel(clock_b))
+	col.add_child(clock_b)
 
 	_section(col, App.t("material"))
 	var trow := HBoxContainer.new()
@@ -275,6 +272,64 @@ func _start_game() -> void:
 			App.mode = "ai"
 		App.save()
 		_show_menu.call_deferred())
+
+
+# ---------------------------------------------------------------- clock settings
+
+func _clock_summary() -> String:
+	var parts: Array[String] = []
+	if App.clock_minutes > 0:
+		var p := "%d %s" % [App.clock_minutes, App.t("min")]
+		if App.increment_seconds > 0:
+			p += " + %d%s" % [App.increment_seconds, App.t("sec")]
+		parts.append(p)
+	if App.move_seconds > 0:
+		parts.append("%s %d%s" % [App.t("move_timer"), App.move_seconds, App.t("sec")])
+	return App.t("no_clock") if parts.is_empty() else " · ".join(parts)
+
+
+func _open_clock_panel(summary_button: Button) -> void:
+	var panel := PanelContainer.new()
+	menu_root.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	col.custom_minimum_size = Vector2(600, 0)
+	panel.add_child(col)
+	var rows := [
+		["total_time", [0, 3, 5, 10, 15], "clock_minutes", "min"],
+		["increment", [0, 2, 5, 10], "increment_seconds", "sec"],
+		["move_timer", [0, 15, 30, 60], "move_seconds", "sec"],
+	]
+	for r in rows:
+		_section(col, App.t(r[0]))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		col.add_child(row)
+		var group := ButtonGroup.new()
+		for v in r[1]:
+			var label: String = App.t("none")
+			if v > 0:
+				if r[3] == "min":
+					label = "%d %s" % [v, App.t("min")]
+				elif r[0] == "increment":
+					label = "+%d%s" % [v, App.t("sec")]
+				else:
+					label = "%d%s" % [v, App.t("sec")]
+			var b := _toggle(row, label, group)
+			b.custom_minimum_size = Vector2(0, 76)
+			b.button_pressed = int(App.get(r[2])) == v
+			var key: String = r[2]
+			b.pressed.connect(func(): App.set(key, v))
+	var done := Button.new()
+	done.text = App.t("done")
+	done.custom_minimum_size = Vector2(0, 90)
+	done.pressed.connect(func():
+		App.save()
+		summary_button.text = _clock_summary()
+		panel.queue_free())
+	col.add_child(done)
+	panel.reset_size()
+	panel.position = (get_viewport().get_visible_rect().size - panel.size) * 0.5
 
 
 # ---------------------------------------------------------------- online lobby
