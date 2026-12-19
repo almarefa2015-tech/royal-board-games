@@ -302,6 +302,8 @@ func _mark_last(m: int) -> void:
 # ---------------------------------------------------------------- flow
 
 func new_game() -> void:
+	if App.mode == "online" and not rules.history.is_empty():
+		return
 	if busy and thread and thread.is_started():
 		return
 	rules.reset()
@@ -311,15 +313,15 @@ func new_game() -> void:
 	_clear_markers()
 	_spawn_all()
 	_mark_last(-1)
-	human_side = 1
-	_face_side(1, false)
+	human_side = App.online_side if App.mode == "online" else 1
+	_face_side(human_side, false)
 	promo_box.visible = false
 	_reset_clocks()
 	_update_status()
 
 
 func undo() -> void:
-	if busy or rules.history.is_empty():
+	if App.mode == "online" or busy or rules.history.is_empty():
 		return
 	rules.undo_move()
 	if App.mode == "ai" and rules.side != human_side and not rules.history.is_empty():
@@ -353,7 +355,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _tap(screen_pos: Vector2) -> void:
 	if busy or over or promo_box.visible:
 		return
-	if App.mode == "ai" and rules.side != human_side:
+	if App.mode != "local" and rules.side != human_side:
 		return
 	var from := camera.project_ray_origin(screen_pos)
 	var dir := camera.project_ray_normal(screen_pos)
@@ -398,7 +400,7 @@ func _select(sq: int) -> void:
 	_show_markers()
 
 
-func play_move(m: int) -> void:
+func play_move(m: int, remote: bool = false) -> void:
 	busy = true
 	selected = -1
 	targets.clear()
@@ -414,6 +416,8 @@ func play_move(m: int) -> void:
 	var victim: Node3D = piece_nodes.get(cap_sq)
 	var side_before: int = rules.side
 	rules.make_move(m)
+	if App.mode == "online" and not remote:
+		App.net.send_move(rules.history.size() - 1, m, clocks[human_side])
 	piece_nodes.erase(from)
 	piece_nodes.erase(cap_sq)
 
@@ -461,7 +465,7 @@ func _after_move() -> void:
 		App.sfx("check", -3.0)
 	if App.mode == "local":
 		_face_side(rules.side, true)
-	elif rules.side != human_side:
+	elif App.mode == "ai" and rules.side != human_side:
 		_start_ai()
 
 
@@ -493,7 +497,9 @@ func _update_status(state: String = "") -> void:
 	match state:
 		"checkmate":
 			var winner: int = -rules.side
-			if App.mode == "ai":
+			if App.mode == "online":
+				txt = App.t("you_win") if winner == human_side else App.t("friend_wins")
+			elif App.mode == "ai":
 				txt = App.t("you_win") if winner == human_side else App.t("you_lose")
 			else:
 				txt = App.t("checkmate_w") if winner == 1 else App.t("checkmate_b")
@@ -502,7 +508,9 @@ func _update_status(state: String = "") -> void:
 		"material":
 			txt = App.t("material_draw")
 		_:
-			if App.mode == "ai":
+			if App.mode == "online":
+				txt = App.t("your_turn") if rules.side == human_side else App.t("friend_turn")
+			elif App.mode == "ai":
 				txt = App.t("your_turn")
 			else:
 				txt = App.t("white_turn") if rules.side == 1 else App.t("black_turn")
@@ -704,7 +712,7 @@ func _reset_clocks() -> void:
 
 
 func _bottom_side() -> int:
-	return human_side if App.mode == "ai" else view_side
+	return view_side if App.mode == "local" else human_side
 
 
 func _fmt(t: float) -> String:
@@ -725,14 +733,18 @@ func _refresh_clocks() -> void:
 		var active: bool = s == rules.side and not over
 		lbl.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3) if t < 30.0 else (Color(0.6, 1.0, 1.0) if active else Color(0.55, 0.6, 0.75)))
 		(lbl.get_parent() as Control).modulate = Color(1.2, 1.2, 1.3) if active else Color(0.7, 0.7, 0.8)
-		if App.mode == "ai":
+		if App.mode == "online":
+			nm.text = App.t("you") if s == human_side else App.t("friend")
+		elif App.mode == "ai":
 			nm.text = App.t("you") if s == human_side else App.t("computer")
 		else:
 			nm.text = App.t("white") if s == 1 else App.t("black")
 
 
 func _process(delta: float) -> void:
-	if App.clock_minutes <= 0 or over or settings_box.visible:
+	if App.mode == "online":
+		_sync_online()
+	if App.clock_minutes <= 0 or over or (settings_box.visible and App.mode != "online"):
 		return
 	clocks[rules.side] = clocks[rules.side] - delta
 	if clocks[rules.side] <= 0.0:
@@ -741,12 +753,35 @@ func _process(delta: float) -> void:
 	_refresh_clocks()
 
 
+func _sync_online() -> void:
+	if over:
+		return
+	if App.net.status == "left":
+		over = true
+		status_label.text = App.t("friend_left")
+		App.sfx("end")
+		return
+	if busy or rules.side == human_side:
+		return
+	var mv: Array = App.net.moves
+	var idx: int = rules.history.size()
+	if mv.size() <= idx:
+		return
+	var e: Dictionary = mv[idx]
+	var m: int = e["m"]
+	if rules.legal_moves().has(m):
+		clocks[-human_side] = float(e["t"])
+		play_move(m, true)
+
+
 func _time_out(loser: int) -> void:
 	over = true
 	selected = -1
 	_clear_markers()
 	var txt := ""
-	if App.mode == "ai":
+	if App.mode == "online":
+		txt = App.t("you_timeout_f") if loser == human_side else App.t("friend_timeout")
+	elif App.mode == "ai":
 		txt = App.t("you_timeout") if loser == human_side else App.t("ai_timeout")
 	else:
 		txt = App.t("timeout_b") if loser == 1 else App.t("timeout_w")
@@ -758,7 +793,7 @@ func _time_out(loser: int) -> void:
 # ---------------------------------------------------------------- hint
 
 func show_hint() -> void:
-	if busy or over or promo_box.visible:
+	if App.mode == "online" or busy or over or promo_box.visible:
 		return
 	if App.mode == "ai" and rules.side != human_side:
 		return

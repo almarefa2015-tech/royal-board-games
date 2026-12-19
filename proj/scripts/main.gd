@@ -12,15 +12,29 @@ var showcase_piece: Node3D
 var game: Node
 var theme_label: Label
 var level_row: HBoxContainer
+var menu_root: Control
+var lobby: PanelContainer
+var lobby_info: Label
+var lobby_code: Label
+var lobby_share: Button
+var lobby_waiting := false
 var env: Environment
 var table: MeshInstance3D
 
 
 func _ready() -> void:
+	App.net.room_created.connect(_on_room_created)
+	App.net.joined.connect(func(): _start_online(-1))
+	App.net.failed.connect(func(reason: String):
+		if lobby_info:
+			lobby_info.text = App.t("err_" + reason))
 	_show_menu()
 
 
 func _process(delta: float) -> void:
+	if lobby_waiting and App.net.status == "playing":
+		lobby_waiting = false
+		_start_online(1)
 	if showcase_piece:
 		showcase_piece.rotation.y += delta * 0.6
 
@@ -108,6 +122,7 @@ func _show_menu() -> void:
 	root.layout_direction = Control.LAYOUT_DIRECTION_RTL if App.is_rtl() else Control.LAYOUT_DIRECTION_LTR
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_layer.add_child(root)
+	menu_root = root
 
 	var logo := TextureRect.new()
 	logo.texture = load("res://ui/logo.png")
@@ -162,8 +177,9 @@ func _show_menu() -> void:
 	ai_b.button_pressed = App.mode == "ai"
 	local_b.button_pressed = App.mode == "local"
 	var online := Button.new()
-	online.text = App.t("online")
-	online.disabled = true
+	online.text = App.t("online_play") if App.net.available() else App.t("online")
+	online.disabled = not App.net.available()
+	online.pressed.connect(_open_lobby)
 	col.add_child(online)
 
 	level_row = HBoxContainer.new()
@@ -254,5 +270,105 @@ func _start_game() -> void:
 	game = ChessGame.new()
 	add_child(game)
 	game.exit_to_menu.connect(func():
+		if App.mode == "online":
+			App.net.leave()
+			App.mode = "ai"
 		App.save()
 		_show_menu.call_deferred())
+
+
+# ---------------------------------------------------------------- online lobby
+
+func _open_lobby() -> void:
+	if lobby:
+		lobby.queue_free()
+	lobby = PanelContainer.new()
+	menu_root.add_child(lobby)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	col.custom_minimum_size = Vector2(560, 0)
+	lobby.add_child(col)
+	var title := Label.new()
+	title.text = App.t("online_play")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 38)
+	col.add_child(title)
+	var create := Button.new()
+	create.text = App.t("create_room")
+	create.custom_minimum_size = Vector2(0, 96)
+	col.add_child(create)
+	lobby_code = Label.new()
+	lobby_code.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lobby_code.add_theme_font_size_override("font_size", 64)
+	lobby_code.add_theme_color_override("font_color", Color(0.6, 1.0, 1.0))
+	lobby_code.visible = false
+	col.add_child(lobby_code)
+	lobby_share = Button.new()
+	lobby_share.text = App.t("share")
+	lobby_share.custom_minimum_size = Vector2(0, 90)
+	lobby_share.visible = false
+	col.add_child(lobby_share)
+	var jrow := HBoxContainer.new()
+	jrow.add_theme_constant_override("separation", 10)
+	col.add_child(jrow)
+	var edit := LineEdit.new()
+	edit.placeholder_text = App.t("room_code")
+	edit.max_length = 6
+	edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	edit.custom_minimum_size = Vector2(0, 90)
+	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	edit.add_theme_font_size_override("font_size", 40)
+	jrow.add_child(edit)
+	var join := Button.new()
+	join.text = App.t("join")
+	join.custom_minimum_size = Vector2(170, 90)
+	jrow.add_child(join)
+	lobby_info = Label.new()
+	lobby_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lobby_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(lobby_info)
+	var cancel := Button.new()
+	cancel.text = App.t("cancel")
+	cancel.custom_minimum_size = Vector2(0, 86)
+	col.add_child(cancel)
+
+	create.pressed.connect(func():
+		lobby_info.text = App.t("connecting")
+		App.net.create_room())
+	join.pressed.connect(func():
+		if edit.text.strip_edges().length() == 6:
+			lobby_info.text = App.t("connecting")
+			App.net.join_room(edit.text))
+	lobby_share.pressed.connect(func():
+		DisplayServer.clipboard_set(App.net.code)
+		OS.shell_open("https://wa.me/?text=" + (App.t("share_text") + App.net.code).uri_encode()))
+	cancel.pressed.connect(func():
+		lobby_waiting = false
+		App.net.leave()
+		lobby.queue_free()
+		lobby = null)
+	lobby.reset_size()
+	lobby.position = (get_viewport().get_visible_rect().size - lobby.size) * 0.5
+
+
+func _on_room_created(code: String) -> void:
+	if lobby == null:
+		return
+	lobby_code.text = code
+	lobby_code.visible = true
+	lobby_share.visible = true
+	lobby_info.text = App.t("waiting_friend")
+	lobby_waiting = true
+	lobby.reset_size()
+	lobby.position = (get_viewport().get_visible_rect().size - lobby.size) * 0.5
+
+
+func _start_online(side: int) -> void:
+	lobby_waiting = false
+	if lobby:
+		lobby.queue_free()
+		lobby = null
+	App.mode = "online"
+	App.online_side = side
+	_start_game()

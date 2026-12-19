@@ -40,6 +40,10 @@ static func make() -> Theme:
 	t.set_color("font_color", "Label", Color(0.92, 0.95, 1.0))
 	t.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.8))
 	t.set_constant("outline_size", "Label", 4)
+	t.set_stylebox("normal", "LineEdit", box(Color(0.02, 0.03, 0.1, 0.95), NEON, NEON_GLOW, 8))
+	t.set_stylebox("focus", "LineEdit", box(Color(0.04, 0.05, 0.16, 0.95), Color(0.75, 0.8, 1.0), Color(0.55, 0.4, 1.0, 0.9), 12))
+	t.set_color("font_color", "LineEdit", Color(0.9, 0.95, 1.0))
+	t.set_color("font_placeholder_color", "LineEdit", Color(0.5, 0.55, 0.75))
 	var groove := box(Color(0.08, 0.1, 0.25, 0.9), NEON, NEON_GLOW, 4, 2)
 	groove.content_margin_top = 6
 	groove.content_margin_bottom = 6

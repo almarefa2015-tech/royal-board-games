@@ -9,7 +9,12 @@ var sound_on := true
 var brightness := 0.4
 var _sounds := {}
 var _players: Array[AudioStreamPlayer] = []
-var mode := "ai" # "ai" or "local"
+var mode := "ai" # "ai", "local" or "online"
+var online_side := 1
+var net: Node
+
+## Firebase Realtime Database URL, e.g. https://royal-board-games-xxxx.firebasedatabase.app
+const FIREBASE_URL := ""
 var game := "chess"
 
 const SAVE := "user://settings.cfg"
@@ -69,6 +74,25 @@ const TEXT := {
 	"sound_on": {"en": "Sound: On", "ar": "الصوت: شغال"},
 	"sound_off": {"en": "Sound: Off", "ar": "الصوت: مقفول"},
 	"brightness": {"en": "Brightness", "ar": "الإضاءة"},
+	"online_play": {"en": "Online vs friend", "ar": "أونلاين ضد صاحبك"},
+	"create_room": {"en": "Create room", "ar": "اعمل غرفة"},
+	"join": {"en": "Join", "ar": "ادخل"},
+	"room_code": {"en": "Room code", "ar": "كود الغرفة"},
+	"share": {"en": "Send to friend", "ar": "ابعته لصاحبك"},
+	"waiting_friend": {"en": "Waiting for your friend…", "ar": "مستنيين صاحبك يدخل…"},
+	"your_code": {"en": "Your room code", "ar": "كود غرفتك"},
+	"cancel": {"en": "Cancel", "ar": "إلغاء"},
+	"connecting": {"en": "Connecting…", "ar": "بيتصل…"},
+	"err_network": {"en": "No connection, try again", "ar": "مفيش اتصال، جرّب تاني"},
+	"err_not_found": {"en": "Room not found", "ar": "الغرفة مش موجودة"},
+	"err_room_full": {"en": "Room already started", "ar": "الغرفة اتلعب فيها خلاص"},
+	"friend": {"en": "Friend", "ar": "صاحبك"},
+	"friend_turn": {"en": "Friend's move", "ar": "دور صاحبك"},
+	"friend_left": {"en": "Your friend left the game", "ar": "صاحبك خرج من الدور"},
+	"friend_wins": {"en": "Checkmate — Friend wins", "ar": "كش مات — صاحبك كسب"},
+	"friend_timeout": {"en": "Friend ran out of time — You win!", "ar": "وقت صاحبك خلص — انت كسبت!"},
+	"you_timeout_f": {"en": "Time's up — Friend wins", "ar": "وقتك خلص — صاحبك كسب"},
+	"share_text": {"en": "Play chess with me in Royal Board Games! Room code: ", "ar": "تعالى نلعب شطرنج في ألعاب الطاولة الملكية! كود الغرفة: "},
 	"t0": {"en": "Red Epoxy & Gold", "ar": "إيبوكسي أحمر ودهب"},
 	"t1": {"en": "Sea Resin", "ar": "ريزن البحر"},
 	"t2": {"en": "Wood & Resin River", "ar": "خشب ونهر ريزن"},
@@ -84,6 +108,8 @@ const THEME_COUNT := 9
 
 
 func _ready() -> void:
+	net = load("res://scripts/online.gd").new()
+	add_child(net)
 	for n in ["move", "capture", "pick", "check", "end", "click"]:
 		_sounds[n] = load("res://sfx/%s.wav" % n)
 	for i in 6:
@@ -96,6 +122,8 @@ func _ready() -> void:
 		theme_id = int(cfg.get_value("s", "theme", 8))
 		difficulty = int(cfg.get_value("s", "difficulty", 1))
 		mode = str(cfg.get_value("s", "mode", "ai"))
+		if mode == "online":
+			mode = "ai"
 		clock_minutes = int(cfg.get_value("s", "clock", 10))
 		sound_on = bool(cfg.get_value("s", "sound", true))
 		brightness = float(cfg.get_value("s", "brightness", 0.4))

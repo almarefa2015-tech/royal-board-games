@@ -75,5 +75,16 @@ func _initialize() -> void:
 	for i in 10:
 		await process_frame
 	print("scene boot OK")
+	var app = root.get_node("App")
+	app.mode = "online"
+	app.online_side = -1
+	main.call("_open_lobby")
+	var og = load("res://scripts/chess_game.gd").new()
+	root.add_child(og)
+	for i in 10:
+		await process_frame
+	check("online side", og.human_side, -1)
+	og.queue_free()
+	app.mode = "ai"
 	print("SMOKE RESULT: ", "OK" if fails == 0 else "FAILED %d" % fails)
 	quit(1 if fails else 0)
