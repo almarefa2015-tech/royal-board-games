@@ -78,6 +78,8 @@ func _initialize() -> void:
 	var app = root.get_node("App")
 	app.mode = "online"
 	app.online_side = -1
+	main.call("_show_menu")
+	await process_frame
 	main.call("_open_lobby")
 	var og = load("res://scripts/chess_game.gd").new()
 	root.add_child(og)
