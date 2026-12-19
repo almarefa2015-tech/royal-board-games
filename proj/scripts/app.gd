@@ -14,7 +14,7 @@ var online_side := 1
 var net: Node
 
 ## Firebase Realtime Database URL, e.g. https://royal-board-games-xxxx.firebasedatabase.app
-const FIREBASE_URL := ""
+const FIREBASE_URL := "https://royal-board-games-be7e0-default-rtdb.europe-west1.firebasedatabase.app"
 var game := "chess"
 
 const SAVE := "user://settings.cfg"
