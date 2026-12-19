@@ -8,6 +8,7 @@ const AI = preload("res://scripts/chess_ai.gd")
 const Themes = preload("res://scripts/themes.gd")
 const UiTheme = preload("res://scripts/ui_theme.gd")
 const Studio = preload("res://scripts/studio.gd")
+const Opponent = preload("res://scripts/opponent.gd")
 
 const MODEL_PATHS := {
 	1: "res://models/chess_pawn.glb",
@@ -43,6 +44,8 @@ var grid_node: Node3D
 var lamp: SpotLight3D
 var cam_pivot: Node3D
 var camera: Camera3D
+var opp: Node3D
+var opp_light: SpotLight3D
 
 # HUD
 var status_label: Label
@@ -108,6 +111,20 @@ func _build_world() -> void:
 	cam_pivot.add_child(camera)
 	camera.look_at_from_position(Vector3(0, 9.4, 6.2), Vector3(0, 0, 0.55), Vector3.UP)
 	camera.current = true
+
+	# Funny AI opponent sitting behind the far side of the board.
+	opp = Opponent.new()
+	opp.position = Vector3(0, -0.385, -6.6)
+	opp.scale = Vector3.ONE * 2.1
+	add_child(opp)
+	opp_light = SpotLight3D.new()
+	opp_light.position = Vector3(0, 6.5, -1.5)
+	opp_light.look_at_from_position(opp_light.position, Vector3(0, 2.0, -6.6), Vector3.UP)
+	opp_light.spot_range = 14.0
+	opp_light.spot_angle = 24.0
+	opp_light.light_energy = 2.2
+	opp_light.light_color = Color(1.0, 0.93, 0.85)
+	add_child(opp_light)
 
 
 func _build_board() -> void:
@@ -318,6 +335,10 @@ func new_game() -> void:
 	_spawn_all()
 	_mark_last(-1)
 	human_side = App.online_side if App.mode == "online" else 1
+	opp.visible = App.mode == "ai"
+	opp_light.visible = opp.visible
+	if opp.visible:
+		opp.setup(App.difficulty)
 	_face_side(human_side, false)
 	promo_box.visible = false
 	_reset_clocks()
@@ -339,6 +360,7 @@ func undo() -> void:
 	_mark_last(lm)
 	if App.mode == "local":
 		_face_side(rules.side, true)
+	_react_rest("idle")
 	_update_status()
 
 
@@ -420,6 +442,11 @@ func play_move(m: int, remote: bool = false) -> void:
 		cap_sq = to - 8 * rules.side
 	var victim: Node3D = piece_nodes.get(cap_sq)
 	var side_before: int = rules.side
+	if App.mode == "ai":
+		if side_before != human_side:
+			_react("taunt" if victim else "point")
+		elif victim:
+			_react("hit")
 	rules.make_move(m)
 	if App.clock_minutes > 0 and not remote:
 		clocks[side_before] = clocks[side_before] + App.increment_seconds
@@ -466,11 +493,17 @@ func _after_move() -> void:
 	if state != "":
 		App.sfx("end")
 		over = true
+		if state == "checkmate":
+			_react_rest("sad" if -rules.side == human_side else "dance")
+		else:
+			_react_rest("idle")
 		_update_status(state)
 		return
 	_update_status()
 	if rules.in_check(rules.side):
 		App.sfx("check", -3.0)
+		if App.mode == "ai" and rules.side == human_side:
+			_react("happy")
 	if App.mode == "local":
 		_face_side(rules.side, true)
 	elif App.mode == "ai" and rules.side != human_side:
@@ -480,6 +513,7 @@ func _after_move() -> void:
 func _start_ai() -> void:
 	busy = true
 	status_label.text = App.t("thinking")
+	_react_rest("think")
 	thread = Thread.new()
 	thread.start(_ai_work.bind(rules.copy(), App.difficulty))
 
@@ -497,6 +531,7 @@ func _ai_done(m: int) -> void:
 		_show_hint_move(m)
 		return
 	if m >= 0 and not over:
+		_react_rest("idle", false)
 		play_move(m)
 
 
@@ -856,7 +891,26 @@ func _time_out(loser: int) -> void:
 		txt = App.t("timeout_b") if loser == 1 else App.t("timeout_w")
 	status_label.text = txt
 	App.sfx("end")
+	if App.mode == "ai":
+		_react_rest("dance" if loser == human_side else "sad")
 	_refresh_clocks()
+
+
+# ---------------------------------------------------------------- opponent
+
+func _react(role: String) -> void:
+	if opp and opp.visible:
+		opp.play(role)
+
+
+## Change the opponent's resting loop; play it now unless only queuing.
+func _react_rest(role: String, now: bool = true) -> void:
+	if not (opp and opp.visible):
+		return
+	if now:
+		opp.rest(role)
+	else:
+		opp.base_state = role
 
 
 # ---------------------------------------------------------------- hint
