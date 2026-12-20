@@ -82,16 +82,16 @@ func _build_world() -> void:
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
 	camera.fov = 50.0
 	add_child(camera)
-	camera.look_at_from_position(Vector3(0, 12.6, 6.4), Vector3(0, 0, 0.9), Vector3.UP)
+	camera.look_at_from_position(Vector3(0, 9.2, 5.0), Vector3(0, 0, 0.75), Vector3.UP)
 	camera.current = true
 
 	opp = Opponent.new()
-	opp.position = Vector3(0, -0.385, -8.4)
-	opp.scale = Vector3.ONE * 3.0
+	opp.position = Vector3(0, -0.385, -7.6)
+	opp.scale = Vector3.ONE * 2.7
 	add_child(opp)
 	opp_light = SpotLight3D.new()
 	opp_light.position = Vector3(0, 7.0, -2.5)
-	opp_light.look_at_from_position(opp_light.position, Vector3(0, 3.0, -8.4), Vector3.UP)
+	opp_light.look_at_from_position(opp_light.position, Vector3(0, 2.8, -7.6), Vector3.UP)
 	opp_light.spot_range = 14.0
 	opp_light.spot_angle = 17.0
 	opp_light.spot_angle_attenuation = 2.0
@@ -180,12 +180,12 @@ func _triangle_mesh(i: int) -> ArrayMesh:
 	var c := Vector3(tip_x, 0, z)
 	if cx > 0:
 		st.add_vertex(a)
-		st.add_vertex(c)
 		st.add_vertex(b)
+		st.add_vertex(c)
 	else:
 		st.add_vertex(a)
-		st.add_vertex(b)
 		st.add_vertex(c)
+		st.add_vertex(b)
 	return st.commit()
 
 
@@ -780,7 +780,7 @@ func _build_hud() -> void:
 	top.add_child(status_label)
 
 	roll_button = Button.new()
-	roll_button.text = "🎲  " + App.t("roll")
+	roll_button.text = App.t("roll")
 	roll_button.add_theme_font_size_override("font_size", 44)
 	roll_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	roll_button.custom_minimum_size = Vector2(360, 110)

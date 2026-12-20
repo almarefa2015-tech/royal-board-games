@@ -45,12 +45,12 @@ func reset() -> void:
 
 func copy():
 	var r = get_script().new()
-	r.points = points.duplicate()
+	r.points.assign(points)
 	r.bar = bar.duplicate()
 	r.off = off.duplicate()
 	r.side = side
-	r.dice = dice.duplicate()
-	r.rolled = rolled.duplicate()
+	r.dice.assign(dice)
+	r.rolled.assign(rolled)
 	return r
 
 
@@ -60,20 +60,23 @@ func snapshot() -> Dictionary:
 
 
 func restore(s: Dictionary) -> void:
-	points = s.p.duplicate()
+	points.assign(s.p)
 	bar = s.b.duplicate()
 	off = s.o.duplicate()
 	side = s.s
-	dice = s.d.duplicate()
-	rolled = s.r.duplicate()
+	dice.assign(s.d)
+	rolled.assign(s.r)
 
 
 func roll(a: int = 0, b: int = 0) -> void:
 	if a == 0:
 		a = rng.randi_range(1, 6)
 		b = rng.randi_range(1, 6)
-	rolled = [a, b]
-	dice = [a, a, a, a] if a == b else [a, b]
+	rolled.assign([a, b])
+	if a == b:
+		dice.assign([a, a, a, a])
+	else:
+		dice.assign([a, b])
 
 
 func count(i: int, s: int) -> int:
