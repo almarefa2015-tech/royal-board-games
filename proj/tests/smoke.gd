@@ -170,8 +170,7 @@ func _initialize() -> void:
 		await process_frame
 	check("bg checkers spawned", bgs.stacks["p23"].size(), 2)
 	bgs._on_roll()
-	for i in 60:
-		await process_frame
+	await create_timer(1.2).timeout
 	check("bg allowed after roll", bgs.allowed.size() > 0, true)
 	bgs.queue_free()
 	app.game = "chess"
