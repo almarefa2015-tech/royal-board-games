@@ -110,8 +110,17 @@ func apply_theme(id: int) -> void:
 	th = Themes.build(id)
 	lamp.light_energy = 9.0 * float(th.get("lamp", 1.0))
 	env.background_color = th.bg
-	tile_mat = th.white
-	pip_mat = th.black
+	# classic ivory tiles with black pips read well on every material
+	var ivory := StandardMaterial3D.new()
+	ivory.albedo_color = Color(0.95, 0.92, 0.84)
+	ivory.roughness = 0.28
+	ivory.clearcoat_enabled = true
+	ivory.clearcoat = 0.6
+	tile_mat = ivory
+	var ink := StandardMaterial3D.new()
+	ink.albedo_color = Color(0.05, 0.05, 0.06)
+	ink.roughness = 0.5
+	pip_mat = ink
 	back_mat = th.frame
 	_build_board()
 	if rules.hands[0].size() + rules.hands[1].size() > 0:
