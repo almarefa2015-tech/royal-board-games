@@ -189,9 +189,9 @@ func _initialize() -> void:
 			var guard := 0
 			while not dr.round_over and guard < 300:
 				guard += 1
-				var c: Vector3i = dai.choose(dr, dr.turn, g % 3)
-				if c.x >= 0:
-					dr.play(c.x, c.y)
+				var dc: Vector3i = dai.choose(dr, dr.turn, g % 3)
+				if dc.x >= 0:
+					dr.play(dc.x, dc.y)
 				elif not dr.boneyard.is_empty():
 					dr.draw()
 				else:

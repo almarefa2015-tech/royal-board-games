@@ -233,8 +233,8 @@ func _layout_chain() -> void:
 		end_targets[0] = Vector3(0, 0, CHAIN_Z)
 		return
 	var fi := _first_index()
-	var left_n := fi
-	var right_n := rules.chain.size() - fi - 1
+	var left_n: int = fi
+	var right_n: int = rules.chain.size() - fi - 1
 	var center: Dictionary = rules.chain[fi]
 	var sv := Rules.shown(center)
 	var ct := _make_tile(sv.x, sv.y)
@@ -284,7 +284,7 @@ func _layout_hands() -> void:
 	var other: Array = rules.hands[1 - me]
 	var m := other.size()
 	var step2 := minf(0.6, 7.0 / maxf(m, 1))
-	var reveal := rules.round_over
+	var reveal: bool = rules.round_over
 	for i in m:
 		var t2: Vector2i = other[i]
 		var b := _make_tile(t2.x, t2.y, reveal)
@@ -386,7 +386,7 @@ func _turn_label() -> String:
 func _do_play(i: int, end: int, remote: bool = false) -> void:
 	var p: int = rules.turn
 	var t: Vector2i = rules.hands[p][i]
-	var first := rules.chain.is_empty()
+	var first: bool = rules.chain.is_empty()
 	var entry: Dictionary = rules.play(i, end)
 	if first:
 		entry["first"] = true
