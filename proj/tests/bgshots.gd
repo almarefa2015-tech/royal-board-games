@@ -22,7 +22,7 @@ func _initialize() -> void:
 	var app = root.get_node("App")
 	app.mode = "ai"
 	app.game = "backgammon"
-	for st in [[0, 1], [1, 2], [2, 0], [3, 1], [4, 2], [5, 0]]:
+	for st in [[3, 1], [4, 2], [5, 0]]:
 		app.bg_board = st[0]
 		app.difficulty = st[1]
 		var g = load("res://scripts/backgammon_game.gd").new()

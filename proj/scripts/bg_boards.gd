@@ -81,9 +81,8 @@ static func build(id: int) -> Dictionary:
 			d.black = _woodm(Color(0.2, 0.1, 0.06), Color(0.05, 0.02, 0.01), 76, 1.2, 0.25)
 			d.bg = Color(0.08, 0.06, 0.04)
 		3: # Black marble frame, emerald resin with gold flakes
-			var emerald := T._sparkle(Color(0.0, 0.3, 0.2), Color(1.0, 0.8, 0.35), 81, 0.5)
 			d.frame = _coat(T._tri(T._mat(Color.WHITE, 0.0, 0.06, 0.8), T._marble(Color(0.04, 0.04, 0.045), Color(0.55, 0.5, 0.45), 82), 0.2))
-			d.bed = _coat(T._tri(T._mat(Color.WHITE, 0.3, 0.06, 0.9), emerald, 1.2, T._sparkle_n(81, 0.5), 0.6), 0.02)
+			d.bed = _resinm(Color(0.0, 0.14, 0.08), Color(0.0, 0.4, 0.24), Color(1.0, 0.8, 0.35), 85, 0.22)
 			d.light = _coat(T._tri(T._mat(Color.WHITE, 0.0, 0.06, 0.8), T._marble(Color(0.96, 0.96, 0.94), Color(0.55, 0.55, 0.55), 83), 0.25))
 			d.point_b = _gold(0.12)
 			d.bar = d.frame
