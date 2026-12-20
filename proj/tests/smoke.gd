@@ -149,8 +149,8 @@ func _initialize() -> void:
 			var seq: Array = bai.choose(rr.copy(), g % 3)
 			for st in seq:
 				rr.apply_step(st)
-			var total_w := rr.bar[1] + rr.off[1]
-			var total_b := rr.bar[-1] + rr.off[-1]
+			var total_w: int = rr.bar[1] + rr.off[1]
+			var total_b: int = rr.bar[-1] + rr.off[-1]
 			for i in 24:
 				total_w += rr.count(i, 1)
 				total_b += rr.count(i, -1)
