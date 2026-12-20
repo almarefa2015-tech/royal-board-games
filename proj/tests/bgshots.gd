@@ -22,14 +22,13 @@ func _initialize() -> void:
 	var app = root.get_node("App")
 	app.mode = "ai"
 	app.game = "backgammon"
-	for st in [[8, 1], [6, 2], [7, 0], [0, 1]]:
-		app.theme_id = st[0]
+	for st in [[0, 1], [1, 2], [2, 0], [3, 1], [4, 2], [5, 0]]:
+		app.bg_board = st[0]
 		app.difficulty = st[1]
 		var g = load("res://scripts/backgammon_game.gd").new()
 		root.add_child(g)
 		for i in 30:
 			await process_frame
-		await snap("bg_t%d_start" % st[0])
 		g._on_roll()
 		for i in 50:
 			await process_frame

@@ -7,6 +7,7 @@ signal exit_to_menu
 const Rules = preload("res://scripts/bg_rules.gd")
 const AI = preload("res://scripts/bg_ai.gd")
 const Themes = preload("res://scripts/themes.gd")
+const Boards = preload("res://scripts/bg_boards.gd")
 const UiTheme = preload("res://scripts/ui_theme.gd")
 const Studio = preload("res://scripts/studio.gd")
 const Opponent = preload("res://scripts/opponent.gd")
@@ -53,7 +54,7 @@ func _ready() -> void:
 	checker_scene = load("res://models/backgammon_checker.glb")
 	_build_world()
 	_build_hud()
-	apply_theme(App.theme_id)
+	apply_theme(App.bg_board)
 	new_game()
 
 
@@ -102,8 +103,8 @@ func _build_world() -> void:
 
 
 func apply_theme(id: int) -> void:
-	App.theme_id = id
-	th = Themes.build(id)
+	App.bg_board = posmod(id, Boards.COUNT)
+	th = Boards.build(App.bg_board)
 	lamp.light_energy = 9.0 * float(th.get("lamp", 1.0))
 	env.background_color = th.bg
 	_build_board()
@@ -142,11 +143,11 @@ func _build_board() -> void:
 	# frame (with the bear-off tray area at the bottom)
 	_box(Vector3(8.3, 0.36, 12.3), Vector3(0, -0.205, 0.35), th.frame)
 	# playing beds
-	var bed: Material = th.dark
+	var bed: Material = th.bed
 	_box(Vector3(7.2, 0.02, 4.6), Vector3(0, 0.0, -2.7), bed)
 	_box(Vector3(7.2, 0.02, 4.6), Vector3(0, 0.0, 2.7), bed)
 	# raised bar across the middle and side rails
-	_box(Vector3(8.3, 0.26, 0.72), Vector3(0, 0.1, 0), th.frame)
+	_box(Vector3(8.3, 0.26, 0.72), Vector3(0, 0.1, 0), th.bar)
 	_box(Vector3(8.3, 0.22, 0.3), Vector3(0, 0.08, -5.15), th.frame)
 	_box(Vector3(8.3, 0.22, 0.3), Vector3(0, 0.08, 5.15), th.frame)
 	_box(Vector3(0.3, 0.22, 10.6), Vector3(-3.85, 0.08, 0), th.frame)
@@ -158,10 +159,18 @@ func _build_board() -> void:
 	for i in 24:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _triangle_mesh(i)
-		mi.material_override = th.light if i % 2 == 0 else th.frame
+		mi.material_override = th.light if i % 2 == 0 else th.point_b
 		mi.position = Vector3(0, 0.012, 0)
 		board_root.add_child(mi)
 	if th.has("rim"):
+		# fine inlay framing each playing field
+		for zc in [-2.7, 2.7]:
+			for dz in [-2.32, 2.32]:
+				_box(Vector3(7.24, 0.035, 0.04), Vector3(0, 0.012, zc + dz), th.rim)
+			for x in [-3.62, 3.62]:
+				_box(Vector3(0.04, 0.035, 4.68), Vector3(x, 0.012, zc), th.rim)
+		for x in [-2.6, 2.6]:
+			_box(Vector3(0.5, 0.03, 0.74), Vector3(x, 0.235, 0), th.rim)
 		for z in [-5.32, 5.32, 6.48]:
 			_box(Vector3(8.36, 0.05, 0.05), Vector3(0, 0.0, z), th.rim)
 		for x in [-4.02, 4.02]:
@@ -946,13 +955,13 @@ func _icon_button(parent: Control, path: String, cb: Callable) -> TextureButton:
 
 
 func _open_settings() -> void:
-	theme_name.text = App.t("t%d" % App.theme_id)
+	theme_name.text = Boards.name_of(App.bg_board)
 	settings_box.visible = true
 	settings_box.reset_size()
 	settings_box.position = (get_viewport().get_visible_rect().size - settings_box.size) * 0.5
 
 
 func _step_theme(step: int) -> void:
-	apply_theme(posmod(App.theme_id + step, App.THEME_COUNT))
+	apply_theme(App.bg_board + step)
 	App.save()
-	theme_name.text = App.t("t%d" % App.theme_id)
+	theme_name.text = Boards.name_of(App.bg_board)

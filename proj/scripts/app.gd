@@ -3,6 +3,7 @@ extends Node
 
 var lang := "en"
 var theme_id := 8
+var bg_board := 0
 var difficulty := 1
 var clock_minutes := 10 # 0 = no clock
 var increment_seconds := 0
@@ -157,6 +158,7 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE) == OK:
 		theme_id = int(cfg.get_value("s", "theme", 8))
+		bg_board = int(cfg.get_value("s", "bg_board", 0))
 		difficulty = int(cfg.get_value("s", "difficulty", 1))
 		mode = str(cfg.get_value("s", "mode", "ai"))
 		if mode == "online":
@@ -171,6 +173,7 @@ func _ready() -> void:
 func save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("s", "theme", theme_id)
+	cfg.set_value("s", "bg_board", bg_board)
 	cfg.set_value("s", "difficulty", difficulty)
 	cfg.set_value("s", "mode", mode)
 	cfg.set_value("s", "clock", clock_minutes)
