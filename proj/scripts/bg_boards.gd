@@ -103,10 +103,9 @@ static func build(id: int) -> Dictionary:
 			d.black = T._glass(Color(0.02, 0.55, 0.58, 0.9), 0.03)
 			d.bg = Color(0.06, 0.03, 0.025)
 		5: # Galaxy epoxy: black-violet pour with silver stars
-			var galaxy := T._sparkle(Color(0.07, 0.02, 0.16), Color(0.9, 0.92, 1.0), 101, 0.6)
 			var silver := T._sparkle(Color(0.75, 0.77, 0.8), Color.WHITE, 102, 0.4)
 			d.frame = _coat(T._mat(Color(0.02, 0.02, 0.025), 0.2, 0.08, 0.8), 0.02)
-			d.bed = _coat(T._tri(T._mat(Color.WHITE, 0.4, 0.08, 0.9), galaxy, 1.0, T._sparkle_n(101, 0.6), 0.8), 0.02)
+			d.bed = _resinm(Color(0.02, 0.0, 0.06), Color(0.16, 0.04, 0.34), Color(0.85, 0.88, 1.0), 103, 0.2)
 			d.light = _coat(T._tri(T._mat(Color.WHITE, 0.8, 0.22, 0.9), silver, 1.0, T._sparkle_n(102, 0.4), 0.8))
 			d.point_b = T._glass(Color(0.4, 0.1, 0.75, 0.85), 0.04)
 			d.bar = d.frame
