@@ -142,24 +142,24 @@ func _initialize() -> void:
 	var bai = BAI.new()
 	var finished := 0
 	for g in 6:
-		var r = BG.new()
+		var rr = BG.new()
 		var turns := 0
-		while r.winner() == 0 and turns < 600:
-			r.roll()
-			var seq: Array = bai.choose(r.copy(), g % 3)
+		while rr.winner() == 0 and turns < 600:
+			rr.roll()
+			var seq: Array = bai.choose(rr.copy(), g % 3)
 			for st in seq:
-				r.apply_step(st)
-			var total_w := r.bar[1] + r.off[1]
-			var total_b := r.bar[-1] + r.off[-1]
+				rr.apply_step(st)
+			var total_w := rr.bar[1] + rr.off[1]
+			var total_b := rr.bar[-1] + rr.off[-1]
 			for i in 24:
-				total_w += r.count(i, 1)
-				total_b += r.count(i, -1)
+				total_w += rr.count(i, 1)
+				total_b += rr.count(i, -1)
 			if total_w != 15 or total_b != 15:
 				check("bg checker count", [total_w, total_b], [15, 15])
 				break
-			r.end_turn()
+			rr.end_turn()
 			turns += 1
-		if r.winner() != 0:
+		if rr.winner() != 0:
 			finished += 1
 	check("bg ai games finish", finished, 6)
 	# the backgammon scene boots and the human can roll
