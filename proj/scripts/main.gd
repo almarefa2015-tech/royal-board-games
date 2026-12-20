@@ -2,6 +2,7 @@ extends Node
 ## Entry point: main menu with a 3D showcase, then the selected game.
 
 const ChessGame = preload("res://scripts/chess_game.gd")
+const BackgammonGame = preload("res://scripts/backgammon_game.gd")
 const Themes = preload("res://scripts/themes.gd")
 const UiTheme = preload("res://scripts/ui_theme.gd")
 const Studio = preload("res://scripts/studio.gd")
@@ -160,10 +161,13 @@ func _show_menu() -> void:
 	var games := HBoxContainer.new()
 	games.add_theme_constant_override("separation", 10)
 	col.add_child(games)
-	var chess_b := _toggle(games, App.t("chess"), null)
-	chess_b.button_pressed = true
-	var bg := _toggle(games, App.t("backgammon") + "\n" + App.t("soon"), null)
-	bg.disabled = true
+	var ggroup := ButtonGroup.new()
+	var chess_b := _toggle(games, App.t("chess"), ggroup)
+	var bg := _toggle(games, App.t("backgammon"), ggroup)
+	if App.game != "backgammon":
+		App.game = "chess"
+	chess_b.button_pressed = App.game == "chess"
+	bg.button_pressed = App.game == "backgammon"
 	var dm := _toggle(games, App.t("dominoes") + "\n" + App.t("soon"), null)
 	dm.disabled = true
 
@@ -178,7 +182,7 @@ func _show_menu() -> void:
 	local_b.button_pressed = App.mode == "local"
 	var online := Button.new()
 	online.text = App.t("online_play") if App.net.available() else App.t("online")
-	online.disabled = not App.net.available()
+	online.disabled = not App.net.available() or App.game != "chess"
 	online.pressed.connect(_open_lobby)
 	col.add_child(online)
 
@@ -198,12 +202,24 @@ func _show_menu() -> void:
 		App.mode = "local"
 		level_row.visible = false)
 
-	_section(col, App.t("clock"))
+	var clock_title := _section(col, App.t("clock"))
 	var clock_b := Button.new()
 	clock_b.text = _clock_summary()
 	clock_b.custom_minimum_size = Vector2(0, 84)
 	clock_b.pressed.connect(func(): _open_clock_panel(clock_b))
 	col.add_child(clock_b)
+	var refresh_game := func():
+		var is_chess: bool = App.game == "chess"
+		clock_title.visible = is_chess
+		clock_b.visible = is_chess
+		online.disabled = not App.net.available() or not is_chess
+	chess_b.pressed.connect(func():
+		App.game = "chess"
+		refresh_game.call())
+	bg.pressed.connect(func():
+		App.game = "backgammon"
+		refresh_game.call())
+	refresh_game.call()
 
 	_section(col, App.t("material"))
 	var trow := HBoxContainer.new()
@@ -233,12 +249,13 @@ func _show_menu() -> void:
 	col.add_child(play)
 
 
-func _section(parent: Control, text: String) -> void:
+func _section(parent: Control, text: String) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_color_override("font_color", UiTheme.NEON.lightened(0.35))
 	l.add_theme_font_size_override("font_size", 26)
 	parent.add_child(l)
+	return l
 
 
 func _toggle(parent: Control, text: String, group: ButtonGroup) -> Button:
@@ -264,7 +281,7 @@ func _start_game() -> void:
 	menu_layer.queue_free()
 	showcase.queue_free()
 	showcase_piece = null
-	game = ChessGame.new()
+	game = BackgammonGame.new() if App.game == "backgammon" else ChessGame.new()
 	add_child(game)
 	game.exit_to_menu.connect(func():
 		if App.mode == "online":

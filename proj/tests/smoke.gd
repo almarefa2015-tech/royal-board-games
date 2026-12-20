@@ -105,5 +105,75 @@ func _initialize() -> void:
 	check("online side", og.human_side, -1)
 	og.queue_free()
 	app.mode = "ai"
+	# ---- backgammon rules: specific cases
+	var BG = load("res://scripts/bg_rules.gd")
+	var b = BG.new()
+	b.roll(6, 5)
+	var opening: Array = b.sequences()
+	check("bg opening has sequences", opening.size() > 5, true)
+	check("bg opening uses both dice", opening[0].size(), 2)
+	b.roll(3, 3)
+	check("bg doubles four steps", b.sequences()[0].size(), 4)
+	# entering from the bar against a closed board
+	var c = BG.new()
+	c.points.fill(0)
+	for i in range(18, 24):
+		c.points[i] = -2
+	c.points[3] = -3
+	c.bar[1] = 1
+	c.points[10] = 14
+	c.roll(2, 5)
+	check("bg blocked entry no moves", c.sequences(), [[]])
+	# bearing off with a higher die
+	var d = BG.new()
+	d.points.fill(0)
+	d.points[0] = 2
+	d.points[23] = -15
+	d.off[1] = 13
+	d.roll(6, 1)
+	var bo: Array = d.sequences()
+	var bears := 0
+	for st in bo[0]:
+		if st.y == BG.OFF:
+			bears += 1
+	check("bg bear off both", bears, 2)
+	# full random games between two computer players
+	var BAI = load("res://scripts/bg_ai.gd")
+	var bai = BAI.new()
+	var finished := 0
+	for g in 6:
+		var r = BG.new()
+		var turns := 0
+		while r.winner() == 0 and turns < 600:
+			r.roll()
+			var seq: Array = bai.choose(r.copy(), g % 3)
+			for st in seq:
+				r.apply_step(st)
+			var total_w := r.bar[1] + r.off[1]
+			var total_b := r.bar[-1] + r.off[-1]
+			for i in 24:
+				total_w += r.count(i, 1)
+				total_b += r.count(i, -1)
+			if total_w != 15 or total_b != 15:
+				check("bg checker count", [total_w, total_b], [15, 15])
+				break
+			r.end_turn()
+			turns += 1
+		if r.winner() != 0:
+			finished += 1
+	check("bg ai games finish", finished, 6)
+	# the backgammon scene boots and the human can roll
+	app.game = "backgammon"
+	var bgs = load("res://scripts/backgammon_game.gd").new()
+	root.add_child(bgs)
+	for i in 10:
+		await process_frame
+	check("bg checkers spawned", bgs.stacks["p23"].size(), 2)
+	bgs._on_roll()
+	for i in 60:
+		await process_frame
+	check("bg allowed after roll", bgs.allowed.size() > 0, true)
+	bgs.queue_free()
+	app.game = "chess"
 	print("SMOKE RESULT: ", "OK" if fails == 0 else "FAILED %d" % fails)
 	quit(1 if fails else 0)
