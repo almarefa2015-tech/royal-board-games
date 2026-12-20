@@ -200,9 +200,9 @@ func _initialize() -> void:
 			if tiles != 28:
 				check("dom tile count", tiles, 28)
 			# the chain must always match end to end
-			for k in range(1, dr.chain.size()):
-				var aa: Vector2i = DR.shown(dr.chain[k - 1])
-				var bb: Vector2i = DR.shown(dr.chain[k])
+			for q in range(1, dr.chain.size()):
+				var aa: Vector2i = DR.shown(dr.chain[q - 1])
+				var bb: Vector2i = DR.shown(dr.chain[q])
 				if aa.y != bb.x:
 					check("dom chain links", [aa, bb], "matching")
 					break
