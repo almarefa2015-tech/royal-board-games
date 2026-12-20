@@ -174,5 +174,55 @@ func _initialize() -> void:
 	check("bg allowed after roll", bgs.allowed.size() > 0, true)
 	bgs.queue_free()
 	app.game = "chess"
+	# ---- dominoes: computer vs computer matches
+	var DR = load("res://scripts/dom_rules.gd")
+	var DA = load("res://scripts/dom_ai.gd")
+	var dai = DA.new()
+	var matches := 0
+	for g in 4:
+		var dr = DR.new()
+		dr.reset_match()
+		var starter := 0
+		var rounds := 0
+		while dr.match_winner() < 0 and rounds < 60:
+			dr.new_round(1000 + g * 100 + rounds, starter)
+			var guard := 0
+			while not dr.round_over and guard < 300:
+				guard += 1
+				var c: Vector3i = dai.choose(dr, dr.turn, g % 3)
+				if c.x >= 0:
+					dr.play(c.x, c.y)
+				elif not dr.boneyard.is_empty():
+					dr.draw()
+				else:
+					dr.pass_turn()
+			var tiles: int = dr.hands[0].size() + dr.hands[1].size() + dr.boneyard.size() + dr.chain.size()
+			if tiles != 28:
+				check("dom tile count", tiles, 28)
+			# the chain must always match end to end
+			for k in range(1, dr.chain.size()):
+				var aa: Vector2i = DR.shown(dr.chain[k - 1])
+				var bb: Vector2i = DR.shown(dr.chain[k])
+				if aa.y != bb.x:
+					check("dom chain links", [aa, bb], "matching")
+					break
+			starter = maxi(dr.round_winner, 0)
+			rounds += 1
+		if dr.match_winner() >= 0:
+			matches += 1
+	check("dom matches finish", matches, 4)
+	var same_a = DR.new()
+	var same_b = DR.new()
+	same_a.new_round(777, 0)
+	same_b.new_round(777, 0)
+	check("dom deterministic deal", str(same_a.hands), str(same_b.hands))
+	app.game = "dominoes"
+	var dgs = load("res://scripts/dominoes_game.gd").new()
+	root.add_child(dgs)
+	for i in 10:
+		await process_frame
+	check("dom hand dealt", dgs.hand_nodes.size(), 7)
+	dgs.queue_free()
+	app.game = "chess"
 	print("SMOKE RESULT: ", "OK" if fails == 0 else "FAILED %d" % fails)
 	quit(1 if fails else 0)

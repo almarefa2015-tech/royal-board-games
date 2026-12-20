@@ -3,6 +3,7 @@ extends Node
 
 const ChessGame = preload("res://scripts/chess_game.gd")
 const BackgammonGame = preload("res://scripts/backgammon_game.gd")
+const DominoesGame = preload("res://scripts/dominoes_game.gd")
 const Themes = preload("res://scripts/themes.gd")
 const UiTheme = preload("res://scripts/ui_theme.gd")
 const Studio = preload("res://scripts/studio.gd")
@@ -164,12 +165,7 @@ func _show_menu() -> void:
 	var ggroup := ButtonGroup.new()
 	var chess_b := _toggle(games, App.t("chess"), ggroup)
 	var bg := _toggle(games, App.t("backgammon"), ggroup)
-	if App.game != "backgammon":
-		App.game = "chess"
-	chess_b.button_pressed = App.game == "chess"
-	bg.button_pressed = App.game == "backgammon"
-	var dm := _toggle(games, App.t("dominoes") + "\n" + App.t("soon"), null)
-	dm.disabled = true
+	var dm := _toggle(games, App.t("dominoes"), ggroup)
 
 	_section(col, App.t("mode"))
 	var modes := HBoxContainer.new()
@@ -182,7 +178,7 @@ func _show_menu() -> void:
 	local_b.button_pressed = App.mode == "local"
 	var online := Button.new()
 	online.text = App.t("online_play") if App.net.available() else App.t("online")
-	online.disabled = not App.net.available() or App.game != "chess"
+	online.disabled = not App.net.available()
 	online.pressed.connect(_open_lobby)
 	col.add_child(online)
 
@@ -212,13 +208,21 @@ func _show_menu() -> void:
 		var is_chess: bool = App.game == "chess"
 		clock_title.visible = is_chess
 		clock_b.visible = is_chess
-		online.disabled = not App.net.available() or not is_chess
+		online.disabled = not App.net.available()
 	chess_b.pressed.connect(func():
 		App.game = "chess"
 		refresh_game.call())
 	bg.pressed.connect(func():
 		App.game = "backgammon"
 		refresh_game.call())
+	dm.pressed.connect(func():
+		App.game = "dominoes"
+		refresh_game.call())
+	if not App.game in ["chess", "backgammon", "dominoes"]:
+		App.game = "chess"
+	chess_b.button_pressed = App.game == "chess"
+	bg.button_pressed = App.game == "backgammon"
+	dm.button_pressed = App.game == "dominoes"
 	refresh_game.call()
 
 	_section(col, App.t("material"))
@@ -281,7 +285,12 @@ func _start_game() -> void:
 	menu_layer.queue_free()
 	showcase.queue_free()
 	showcase_piece = null
-	game = BackgammonGame.new() if App.game == "backgammon" else ChessGame.new()
+	if App.game == "backgammon":
+		game = BackgammonGame.new()
+	elif App.game == "dominoes":
+		game = DominoesGame.new()
+	else:
+		game = ChessGame.new()
 	add_child(game)
 	game.exit_to_menu.connect(func():
 		if App.mode == "online":

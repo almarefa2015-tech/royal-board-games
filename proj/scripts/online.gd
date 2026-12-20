@@ -10,6 +10,7 @@ const POLL_SECONDS := 1.0
 
 var code := ""
 var side := 1
+var room_seed := 0
 var status := ""
 var moves: Array = [] # [{m:int, t:float}] in order, both players
 var active := false
@@ -55,7 +56,8 @@ func create_room() -> void:
 	reset()
 	code = "%06d" % randi_range(0, 999999)
 	side = 1
-	var body := {"status": "waiting", "clock": _app().clock_minutes, "inc": _app().increment_seconds, "move": _app().move_seconds, "host_side": 1, "created": {".sv": "timestamp"}}
+	room_seed = randi() % 1000000000
+	var body := {"game": _app().game, "seed": room_seed, "status": "waiting", "clock": _app().clock_minutes, "inc": _app().increment_seconds, "move": _app().move_seconds, "host_side": 1, "created": {".sv": "timestamp"}}
 	var req := HTTPRequest.new()
 	add_child(req)
 	req.request_completed.connect(func(result: int, rc: int, _h, _b):
@@ -87,6 +89,8 @@ func join_room(c: String) -> void:
 		if str(data.get("status", "")) != "waiting":
 			failed.emit("room_full")
 			return
+		_app().game = str(data.get("game", "chess"))
+		room_seed = int(data.get("seed", 0))
 		_app().clock_minutes = int(data.get("clock", _app().clock_minutes))
 		_app().increment_seconds = int(data.get("inc", 0))
 		_app().move_seconds = int(data.get("move", 0))
@@ -113,7 +117,7 @@ func reset() -> void:
 
 # ---------------------------------------------------------------- game
 
-func send_move(index: int, m: int, t: float) -> void:
+func send_move(index: int, m, t: float) -> void:
 	_queue.append([HTTPClient.METHOD_PUT, "/moves/%d" % index, {"m": m, "t": snappedf(t, 0.1)}])
 	_flush()
 
@@ -179,6 +183,9 @@ func _on_poll(result: int, rc: int, _h, b: PackedByteArray) -> void:
 	for e in list:
 		if typeof(e) != TYPE_DICTIONARY:
 			break
-		parsed.append({"m": int(e.get("m", -1)), "t": float(e.get("t", 0.0))})
+		var mv = e.get("m", -1)
+		if typeof(mv) == TYPE_FLOAT:
+			mv = int(mv)
+		parsed.append({"m": mv, "t": float(e.get("t", 0.0))})
 	if parsed.size() >= moves.size():
 		moves = parsed

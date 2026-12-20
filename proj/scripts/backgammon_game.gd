@@ -32,6 +32,7 @@ var busy := false
 var over := false
 var human_side := 1
 var awaiting_roll := false
+var net_index := 0
 
 var env: Environment
 var lamp: SpotLight3D
@@ -431,6 +432,11 @@ func new_game() -> void:
 	dice_nodes.clear()
 	_spawn_all()
 	human_side = 1
+	net_index = 0
+	if App.mode == "online":
+		human_side = App.net.side
+		if human_side == -1:
+			camera.look_at_from_position(Vector3(0, 9.2, -5.0), Vector3(0, 0, -0.75), Vector3.UP)
 	opp.visible = App.mode == "ai"
 	opp_light.visible = opp.visible
 	if opp.visible:
@@ -442,10 +448,19 @@ func _is_ai_turn() -> bool:
 	return App.mode == "ai" and rules.side != human_side
 
 
+func _is_remote_turn() -> bool:
+	return App.mode == "online" and rules.side != human_side
+
+
 func _start_turn() -> void:
 	played.clear()
 	selected = -99
 	_clear_markers()
+	if _is_remote_turn():
+		awaiting_roll = false
+		roll_button.visible = false
+		status_label.text = App.t("friend_turn")
+		return
 	if _is_ai_turn():
 		awaiting_roll = false
 		roll_button.visible = false
@@ -471,6 +486,7 @@ func _on_roll() -> void:
 	awaiting_roll = false
 	roll_button.visible = false
 	rules.roll()
+	_send({"a": "r", "d": [rules.rolled[0], rules.rolled[1]]})
 	_show_dice(rules.rolled, rules.side)
 	turn_start = rules.snapshot()
 	seqs = rules.sequences()
@@ -560,7 +576,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _tap(screen_pos: Vector2) -> void:
-	if busy or over or awaiting_roll or _is_ai_turn() or settings_box.visible:
+	if busy or over or awaiting_roll or _is_ai_turn() or _is_remote_turn() or settings_box.visible:
 		return
 	var from := camera.project_ray_origin(screen_pos)
 	var dir := camera.project_ray_normal(screen_pos)
@@ -617,6 +633,7 @@ func _select(loc: int) -> void:
 func _play_human(st: Vector3i) -> void:
 	selected = -99
 	_clear_markers()
+	_send({"a": "m", "s": [st.x, st.y, st.z]})
 	play_step(st)
 	busy = true
 	get_tree().create_timer(0.45).timeout.connect(func():
@@ -625,12 +642,63 @@ func _play_human(st: Vector3i) -> void:
 
 
 func undo() -> void:
-	if busy or over or _is_ai_turn() or played.is_empty():
+	if busy or over or _is_ai_turn() or played.is_empty() or App.mode == "online":
 		return
 	rules.restore(turn_start)
 	played.clear()
 	_spawn_all()
 	_refresh_allowed()
+
+
+# ---------------------------------------------------------------- online
+
+func _send(action: Dictionary) -> void:
+	if App.mode != "online":
+		return
+	App.net.send_move(net_index, action, 0.0)
+	net_index += 1
+
+
+func _process(_d: float) -> void:
+	if App.mode != "online" or over:
+		return
+	if App.net.status == "left":
+		over = true
+		status_label.text = App.t("friend_left")
+		App.sfx("end")
+		return
+	if busy or not _is_remote_turn():
+		return
+	var mv: Array = App.net.moves
+	if mv.size() <= net_index:
+		return
+	var a = mv[net_index].get("m")
+	if typeof(a) != TYPE_DICTIONARY:
+		return
+	net_index += 1
+	match str(a.get("a", "")):
+		"r":
+			var d: Array = a.get("d", [1, 1])
+			rules.roll(int(d[0]), int(d[1]))
+			_show_dice(rules.rolled, rules.side)
+			turn_start = rules.snapshot()
+			seqs = rules.sequences()
+			played.clear()
+			if seqs.size() == 1 and (seqs[0] as Array).is_empty():
+				status_label.text = App.t("no_moves")
+				busy = true
+				get_tree().create_timer(1.4).timeout.connect(func():
+					busy = false
+					_finish_turn())
+		"m":
+			var sv: Array = a.get("s", [0, 0, 0])
+			play_step(Vector3i(int(sv[0]), int(sv[1]), int(sv[2])))
+			_fade_used_dice()
+			if Rules.next_steps(seqs, played).is_empty():
+				busy = true
+				get_tree().create_timer(0.6).timeout.connect(func():
+					busy = false
+					_finish_turn())
 
 
 # ---------------------------------------------------------------- markers
