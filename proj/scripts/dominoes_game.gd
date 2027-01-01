@@ -78,7 +78,7 @@ func _build_world() -> void:
 	lamp.light_energy = 9.0
 	lamp.light_specular = 1.6
 	lamp.light_color = Color(1.0, 0.95, 0.86)
-	lamp.shadow_enabled = true
+	lamp.shadow_enabled = false   # players said the long piece shadows make the board hard to read
 	lamp.shadow_blur = 1.5
 	add_child(lamp)
 	camera = Camera3D.new()
