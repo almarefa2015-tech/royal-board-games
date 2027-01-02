@@ -2,6 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bvrtutkrut8ma"
+path="res://.godot/imported/studio.png-1a74f7f726484f852bd79ccad228fc0e.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://env/studio.png"
+dest_files=["res://.godot/imported/studio.png-1a74f7f726484f852bd79ccad228fc0e.ctex"]
 
 [params]
 
