@@ -14,6 +14,8 @@ func choose(r, level: int) -> Array:
 	var seqs: Array = r.sequences()
 	if seqs.size() <= 1:
 		return seqs[0] if seqs.size() == 1 else []
+	level = clampi(level, 0, 8)
+	var tier := level / 3
 	var scored: Array = []
 	var seen := {}
 	var s: int = r.side
@@ -25,19 +27,16 @@ func choose(r, level: int) -> Array:
 		if seen.has(key):
 			continue
 		seen[key] = true
-		var v := evaluate(t, s, level)
+		var v := evaluate(t, s, tier)
 		scored.append([v, seq])
 	scored.sort_custom(func(a, b): return a[0] > b[0])
-	match level:
-		0:
-			# easy: pick among the better half, with a real chance of a sloppy move
-			var n := maxi(1, int(ceil(scored.size() * 0.5)))
-			return scored[rng.randi_range(0, n - 1)][1]
-		1:
-			var n2 := mini(scored.size(), 2)
-			return scored[0][1] if rng.randf() < 0.75 else scored[rng.randi_range(0, n2 - 1)][1]
-		_:
-			return scored[0][1]
+	# level 1..9: chance to play the best move, otherwise a pick from the top part of the list
+	var best_p: float = [0.1, 0.25, 0.4, 0.55, 0.68, 0.8, 0.88, 0.95, 1.0][level]
+	var top: float = [0.7, 0.55, 0.45, 0.35, 0.25, 0.2, 0.15, 0.1, 0.0][level]
+	if rng.randf() < best_p:
+		return scored[0][1]
+	var n := maxi(1, int(ceil(scored.size() * top)))
+	return scored[rng.randi_range(0, n - 1)][1]
 
 
 func evaluate(t, s: int, level: int) -> float:

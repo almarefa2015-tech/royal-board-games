@@ -4,7 +4,14 @@ extends Node
 var lang := "en"
 var theme_id := 8
 var bg_board := 0
-var difficulty := 1
+var difficulty := 4   # 0..8 = levels 1..9
+const LEVELS := 9
+
+
+## 0 easy (levels 1-3), 1 medium (4-6), 2 hard (7-9)
+func tier() -> int:
+	return clampi(difficulty, 0, LEVELS - 1) / 3
+
 var clock_minutes := 10 # 0 = no clock
 var increment_seconds := 0
 var move_seconds := 0 # per-move timer, 0 = off
@@ -159,7 +166,10 @@ func _ready() -> void:
 	if cfg.load(SAVE) == OK:
 		theme_id = int(cfg.get_value("s", "theme", 8))
 		bg_board = int(cfg.get_value("s", "bg_board", 0))
-		difficulty = int(cfg.get_value("s", "difficulty", 1))
+		if cfg.has_section_key("s", "level9"):
+			difficulty = clampi(int(cfg.get_value("s", "level9", 4)), 0, LEVELS - 1)
+		else:   # old 3-level save: easy/medium/hard -> 1/5/9
+			difficulty = [0, 4, 8][clampi(int(cfg.get_value("s", "difficulty", 1)), 0, 2)]
 		mode = str(cfg.get_value("s", "mode", "ai"))
 		if mode == "online":
 			mode = "ai"
@@ -174,7 +184,7 @@ func save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("s", "theme", theme_id)
 	cfg.set_value("s", "bg_board", bg_board)
-	cfg.set_value("s", "difficulty", difficulty)
+	cfg.set_value("s", "level9", difficulty)
 	cfg.set_value("s", "mode", mode)
 	cfg.set_value("s", "clock", clock_minutes)
 	cfg.set_value("s", "inc", increment_seconds)

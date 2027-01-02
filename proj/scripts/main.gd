@@ -13,7 +13,7 @@ var showcase: Node3D
 var showcase_piece: Node3D
 var game: Node
 var theme_label: Label
-var level_row: HBoxContainer
+var level_row: VBoxContainer
 var menu_root: Control
 var lobby: PanelContainer
 var lobby_info: Label
@@ -182,14 +182,28 @@ func _show_menu() -> void:
 	online.pressed.connect(_open_lobby)
 	col.add_child(online)
 
-	level_row = HBoxContainer.new()
-	level_row.add_theme_constant_override("separation", 10)
+	level_row = VBoxContainer.new()
+	level_row.add_theme_constant_override("separation", 6)
 	col.add_child(level_row)
+	var level_label := Label.new()
+	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	level_label.add_theme_font_size_override("font_size", 26)
+	level_label.add_theme_color_override("font_color", UiTheme.NEON.lightened(0.35))
+	level_row.add_child(level_label)
+	var nums := HBoxContainer.new()
+	nums.add_theme_constant_override("separation", 6)
+	level_row.add_child(nums)
+	var show_level := func():
+		level_label.text = "%s %d  ·  %s" % [App.t("level"), App.difficulty + 1, App.t(["easy", "medium", "hard"][App.tier()])]
 	var lgroup := ButtonGroup.new()
-	for i in 3:
-		var lb := _toggle(level_row, App.t(["easy", "medium", "hard"][i]), lgroup)
+	for i in App.LEVELS:
+		var lb := _toggle(nums, str(i + 1), lgroup)
+		lb.custom_minimum_size = Vector2(0, 76)
 		lb.button_pressed = App.difficulty == i
-		lb.pressed.connect(func(): App.difficulty = i)
+		lb.pressed.connect(func():
+			App.difficulty = i
+			show_level.call())
+	show_level.call()
 	level_row.visible = App.mode == "ai"
 	ai_b.pressed.connect(func():
 		App.mode = "ai"

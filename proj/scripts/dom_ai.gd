@@ -13,7 +13,11 @@ func choose(r, p: int, level: int) -> Vector3i:
 	var options: Array[Vector3i] = r.plays(p)
 	if options.is_empty():
 		return Vector3i(-1, 0, 0)
-	if level == 0 and rng.randf() < 0.6:
+	level = clampi(level, 0, 8)
+	var noise: float = [3.0, 2.6, 2.2, 1.8, 1.4, 1.0, 0.6, 0.3, 0.0][level]
+	var random_p: float = [0.75, 0.55, 0.35, 0.2, 0.1, 0.05, 0.0, 0.0, 0.0][level]
+	level = level / 3   # 0 easy / 1 medium / 2 hard thinking below
+	if rng.randf() < random_p:
 		return options[rng.randi_range(0, options.size() - 1)]
 	var best := options[0]
 	var best_v := -1e9
@@ -44,7 +48,7 @@ func choose(r, p: int, level: int) -> Vector3i:
 				if h.x == new_end or h.y == new_end:
 					seen += 1
 			v += seen * 0.8
-		v += rng.randf() * (2.0 if level == 1 else 0.3)
+		v += rng.randf() * noise
 		if v > best_v:
 			best_v = v
 			best = o

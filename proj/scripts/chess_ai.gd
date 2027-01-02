@@ -151,16 +151,27 @@ func negamax(r, depth: int, alpha: int, beta: int, ply: int) -> int:
 	return alpha
 
 
-## level: 0 easy, 1 medium, 2 hard. Returns a move int, or -1 when there is none.
+# per level 1..9: search depth, node budget, random noise on scores, "equally good" window, chance of a random move
+const DEPTH := [1, 1, 1, 2, 2, 2, 3, 3, 4]
+const NODES := [3000, 3000, 4000, 15000, 25000, 30000, 90000, 120000, 220000]
+const NOISE := [180, 110, 60, 70, 35, 12, 20, 6, 0]
+const NEAR := [25, 20, 15, 15, 15, 10, 8, 5, 0]
+const BLUNDER := [0.3, 0.15, 0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+
+## level: 0..8 (levels 1..9, higher = stronger). Returns a move int, or -1 when there is none.
 func best_move(rules, level: int) -> int:
+	level = clampi(level, 0, 8)
 	var r = rules.copy()
 	r.track = false
 	nodes = 0
-	var depth: int = [1, 2, 3][clampi(level, 0, 2)]
-	node_limit = [4000, 25000, 90000][clampi(level, 0, 2)]
+	var depth: int = DEPTH[level]
+	node_limit = NODES[level]
 	var moves: Array[int] = _order(r, r.legal_moves())
 	if moves.is_empty():
 		return -1
+	if randf() < BLUNDER[level]:
+		return moves[randi() % moves.size()]
 	var best := moves[0]
 	var best_v := -MATE * 2
 	var scored := []
@@ -168,8 +179,8 @@ func best_move(rules, level: int) -> int:
 		r.make_move(m)
 		var v := -negamax(r, depth - 1, -MATE * 2, MATE * 2, 1)
 		r.undo_move()
-		if level == 0:
-			v += randi_range(-60, 60)
+		if NOISE[level] > 0:
+			v += randi_range(-NOISE[level], NOISE[level])
 		scored.append([v, m])
 		if v > best_v:
 			best_v = v
@@ -177,7 +188,7 @@ func best_move(rules, level: int) -> int:
 	# a little variety among equally good moves
 	var near := []
 	for e in scored:
-		if e[0] >= best_v - (5 if level == 2 else 15):
+		if e[0] >= best_v - NEAR[level]:
 			near.append(e[1])
 	if near.size() > 1:
 		return near[randi() % near.size()]

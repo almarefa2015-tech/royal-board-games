@@ -55,8 +55,10 @@ func _initialize() -> void:
 	check("kiwipete2", perft(k, 2), 2039)
 	var ai = AI.new()
 	var r2 = Rules.new()
-	for lvl in 3:
+	for lvl in 9:
+		var t0 := Time.get_ticks_msec()
 		var m: int = ai.best_move(r2, lvl)
+		print("chess level %d: %d ms" % [lvl + 1, Time.get_ticks_msec() - t0])
 		check("ai level %d legal" % lvl, r2.legal_moves().has(m), true)
 	# scholar's mate detection
 	var s = Rules.new()

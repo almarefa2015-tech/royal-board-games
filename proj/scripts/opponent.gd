@@ -1,6 +1,6 @@
 extends Node3D
 ## Funny AI opponent that sits behind the board and reacts to the game.
-## Easy = donkey, medium = panda, hard = monkey.
+## Levels 1-3 = donkey, 4-6 = panda, 7-9 = monkey.
 
 const CHARS := [
 	"res://models/char_donkey.glb",
@@ -31,7 +31,7 @@ var level := 0
 
 
 func setup(difficulty: int) -> void:
-	level = clampi(difficulty, 0, 2)
+	level = clampi(difficulty, 0, 8) / 3   # levels 1-3 donkey, 4-6 panda, 7-9 monkey
 	if model:
 		model.queue_free()
 		model = null
